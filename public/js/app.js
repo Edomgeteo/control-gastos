@@ -40,7 +40,7 @@ function dibujarNavegacion() {
     `<a href="#${clave}" ${clave === actual() ? 'aria-current="page"' : ''}>
       <svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg>${titulo}</a>`).join('');
   // En Inicio no hay a dónde volver.
-  document.getElementById('regresar').hidden = actual() === 'panel';
+  for (const id of ['regresar', 'ir-inicio']) document.getElementById(id).hidden = actual() === 'panel';
 }
 
 async function dibujar() {

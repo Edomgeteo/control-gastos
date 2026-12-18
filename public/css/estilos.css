@@ -73,7 +73,7 @@ nav a[aria-current] { background: var(--superficie-alta); color: var(--texto); f
 nav svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Estructura de las vistas */
-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 32px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 32px 100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
 .encabezado { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
 .encabezado p { margin-top: 4px; }
 .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -99,6 +99,14 @@ button { font: inherit; cursor: pointer; }
 .boton.neutro:hover { background: var(--superficie-alta); }
 .boton.chico { padding: 5px 11px; font-size: .87rem; border-radius: 8px; }
 .boton:disabled { opacity: .55; cursor: wait; }
+
+/* Botón fijo para volver a Inicio, centrado abajo */
+#ir-inicio {
+  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 24px;
+  display: flex; align-items: center; gap: 9px; border-radius: 99px; text-decoration: none; box-shadow: 0 8px 24px #000a;
+}
+#ir-inicio svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 
 /* Saldos del panel */
 .saldos { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
@@ -174,7 +182,8 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
   input, select { font-size: 16px; } /* evita el acercamiento automático en iPhone */
   .superior { padding: 0 16px; }
   #menu { right: 16px; }
-  main { padding: 22px 16px 60px; }
+  main { padding: 22px 16px 100px; } /* deja libre el botón de Inicio */
+  #avisos { bottom: 84px; }
   /* Una cuenta por renglón: los montos grandes caben completos. */
   .saldos { grid-template-columns: 1fr; }
   .saldos > div { padding: 14px 16px; }
