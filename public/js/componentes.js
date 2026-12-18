@@ -137,8 +137,10 @@ export const ordenar = (movimientos) =>
 export const EFECTIVO = 'efectivo';
 export const esRetiro = (m) => m.tipo === 'transferencia' && m.cuentaDestinoId === EFECTIVO;
 
-/** Color de un saldo: rojo si es negativo y naranja si es el de Efectivo. */
-export const colorSaldo = (c) => (c.saldo < 0 ? 'negativo' : c.id === EFECTIVO ? 'efectivo' : '');
+/** El id de la cuenta (ahorros, nequi, efectivo) es también la clase CSS con su color. */
+export const nombreCuenta = (cuentas, id) => `<span class="cuenta ${esc(id)}">${esc(nombreDe(cuentas, id))}</span>`;
+/** Color de un saldo: el de su cuenta, o rojo si es negativo. */
+export const colorSaldo = (c) => (c.saldo < 0 ? 'negativo' : c.id);
 
 const SIGNO = { ingreso: '+', gasto: '−', transferencia: '' };
 const COLOR = { ingreso: 'positivo', gasto: 'negativo', transferencia: 'suave' };
@@ -150,9 +152,10 @@ export function detalleMovimiento(m, estado) {
   if (m.tipo === 'gasto') return nombreDe(estado.categorias, m.categoriaId);
   return esRetiro(m) ? 'Retiro en efectivo' : 'Entre cuentas';
 }
+/** HTML con la cuenta del registro, en su color. */
 export const cuentaMovimiento = (m, estado) =>
-  nombreDe(estado.cuentas, m.cuentaId)
-  + (m.tipo === 'transferencia' ? ` → ${nombreDe(estado.cuentas, m.cuentaDestinoId)}` : '');
+  nombreCuenta(estado.cuentas, m.cuentaId)
+  + (m.tipo === 'transferencia' ? ` → ${nombreCuenta(estado.cuentas, m.cuentaDestinoId)}` : '');
 
 const TIPO = { ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
 
@@ -163,7 +166,7 @@ export function tablaMovimientos(movimientos, estado, { editable = true } = {}) 
     <td><span class="etiqueta">${esRetiro(m) ? 'Retiro' : TIPO[m.tipo]}</span></td>
     <td class="descripcion">${esc(m.descripcion) || '<span class="suave">Sin descripción</span>'}</td>
     <td>${esc(detalleMovimiento(m, estado))}</td>
-    <td>${esc(cuentaMovimiento(m, estado))}</td>
+    <td>${cuentaMovimiento(m, estado)}</td>
     <td class="num">${montoMovimiento(m)}</td>
     ${editable ? `<td><div class="fila">
       <button class="boton neutro chico" data-accion="editar-movimiento" data-id="${m.id}">Editar</button>
@@ -187,7 +190,7 @@ export function tablaSuscripciones(estado) {
     <td class="descripcion">${esc(s.nombre)} ${s.esencial ? '<span class="etiqueta">Esencial</span>' : ''}</td>
     <td class="fecha">${cobro(s)}</td>
     <td>${estado.opciones.periodicidades[s.periodicidad]}</td>
-    <td>${esc(nombreDe(estado.cuentas, s.cuentaId))}</td>
+    <td>${nombreCuenta(estado.cuentas, s.cuentaId)}</td>
     <td class="num">${pesos(s.monto)}</td>
     <td><div class="fila">
       ${s.activa ? `<button class="boton chico" data-accion="pagar-suscripcion" data-id="${s.id}">Registrar pago</button>` : ''}

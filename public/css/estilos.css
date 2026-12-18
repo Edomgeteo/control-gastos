@@ -13,6 +13,9 @@
   --sobre-accion: #1c0f00;
   --positivo: #5fd6a0;
   --negativo: #ff6b6b;
+  --ahorros: #5fd8f0;
+  --nequi: #c77dff;
+  --efectivo: #ff922e;
   --radio: 14px;
   color-scheme: dark;
 }
@@ -33,7 +36,13 @@ main:focus { outline: none; }
 .pequeno { font-size: .87rem; }
 .positivo { color: var(--positivo); }
 .negativo { color: var(--negativo); }
-.efectivo { color: var(--accion); }
+
+/* Color propio de cada cuenta, en saldos y registros */
+.ahorros { color: var(--ahorros); }
+.nequi { color: var(--nequi); }
+.efectivo { color: var(--efectivo); }
+.cuenta { display: inline-block; font-weight: 600; } /* el punto no se separa del nombre */
+.cuenta::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: 50%; background: currentColor; }
 
 /* Barra superior y menú */
 .superior {
