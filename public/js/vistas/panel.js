@@ -1,7 +1,7 @@
 // Inicio: saldos, mes en curso, próximos cobros y últimos registros.
 import { pedir } from '../api.js';
 import { botonesRegistro, cuentaMovimiento, detalleMovimiento, montoMovimiento, ordenar } from '../componentes.js';
-import { esc, fecha, mes, pesos } from '../formato.js';
+import { esc, fecha, fechaHora, mes, pesos } from '../formato.js';
 
 const color = (n) => (n < 0 ? 'negativo' : '');
 
@@ -42,7 +42,7 @@ export async function dibujar(estado) {
     : '<p class="vacio">No hay cobros pendientes. <a href="#suscripciones">Agrega una suscripción</a>.</p>'}</section>
     <section class="tarjeta"><header><h2>Últimos registros</h2><a href="#registros">Ver todos</a></header>
       ${ultimos.length ? `<ul class="lista">${ultimos.map((m) => `<li><div class="detalle">${esc(m.descripcion || detalleMovimiento(m, estado))}
-        <p class="suave pequeno">${fecha(m.fecha)} · ${esc(cuentaMovimiento(m, estado))}</p></div>${montoMovimiento(m)}</li>`).join('')}</ul>`
+        <p class="suave pequeno">${fechaHora(m)} · ${esc(cuentaMovimiento(m, estado))}</p></div>${montoMovimiento(m)}</li>`).join('')}</ul>`
     : '<p class="vacio">Todavía no hay registros.</p>'}</section>
   </div>`;
 }

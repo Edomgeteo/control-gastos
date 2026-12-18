@@ -1,5 +1,5 @@
 // Piezas de interfaz compartidas: formularios, avisos y tablas.
-import { esc, fecha, leerMonto, miles, pesos } from './formato.js';
+import { esc, fecha, hora, leerMonto, miles, pesos } from './formato.js';
 
 const dialogo = document.getElementById('dialogo');
 
@@ -34,7 +34,7 @@ export function htmlCampo(c) {
     control = `<input ${comunes} type="${c.tipo}" autocomplete="${c.autocompletar ?? 'off'}" value="${esc(c.valor)}"
       ${c.maximo ? `max="${c.maximo}"` : ''} ${c.tipo === 'text' ? 'maxlength="120"' : ''}>`;
   }
-  return `<div class="campo"><label for="${id}">${esc(c.etiqueta)}</label>${control}${ayuda}${error}</div>`;
+  return `<div class="campo ${c.mitad ? 'mitad' : ''}"><label for="${id}">${esc(c.etiqueta)}</label>${control}${ayuda}${error}</div>`;
 }
 
 // Separa los miles mientras se escribe y conserva la posición del cursor.
@@ -128,9 +128,10 @@ dialogo.addEventListener('click', (e) => {
 
 export const nombreDe = (lista, id) => lista.find((e) => e.id === id)?.nombre ?? '—';
 
-/** Del más reciente al más antiguo; en un mismo día, primero el último registrado. */
+/** Del más reciente al más antiguo; sin hora o con la misma, primero el último registrado. */
 export const ordenar = (movimientos) =>
-  [...movimientos].reverse().sort((a, b) => b.fecha.localeCompare(a.fecha));
+  [...movimientos].reverse().sort((a, b) =>
+    b.fecha.localeCompare(a.fecha) || (b.hora ?? '').localeCompare(a.hora ?? ''));
 
 /** Un retiro es una transferencia hacia Efectivo: cambia de lugar el dinero, no es un gasto. */
 export const EFECTIVO = 'efectivo';
@@ -155,7 +156,7 @@ const TIPO = { ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia
 export function tablaMovimientos(movimientos, estado, { editable = true } = {}) {
   if (!movimientos.length) return '<p class="vacio">No hay registros para mostrar.</p>';
   const filas = ordenar(movimientos).map((m) => `<tr>
-    <td class="fecha">${fecha(m.fecha)}</td>
+    <td class="fecha">${fecha(m.fecha)}${m.hora ? `<br><span class="suave pequeno">${hora(m.hora)}</span>` : ''}</td>
     <td><span class="etiqueta">${esRetiro(m) ? 'Retiro' : TIPO[m.tipo]}</span></td>
     <td class="descripcion">${esc(m.descripcion) || '<span class="suave">Sin descripción</span>'}</td>
     <td>${esc(detalleMovimiento(m, estado))}</td>

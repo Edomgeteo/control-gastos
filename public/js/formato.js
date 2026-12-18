@@ -9,6 +9,10 @@ const conUtc = (opciones) => new Intl.DateTimeFormat('es-CO', { ...opciones, tim
 const formatoFecha = conUtc({ day: 'numeric', month: 'short', year: 'numeric' });
 const formatoMes = conUtc({ month: 'long', year: 'numeric' });
 export const fecha = (texto) => formatoFecha.format(new Date(`${texto}T00:00:00Z`));
+const formatoHora = conUtc({ hour: 'numeric', minute: '2-digit', hour12: true });
+export const hora = (texto) => formatoHora.format(new Date(`2000-01-01T${texto}:00Z`));
+/** Fecha y, si el registro la tiene, hora. */
+export const fechaHora = (m) => fecha(m.fecha) + (m.hora ? `, ${hora(m.hora)}` : '');
 export const mes = (texto) => formatoMes.format(new Date(`${texto}-01T00:00:00Z`));
 
 /** Escapa texto escrito por el usuario antes de insertarlo en el HTML. */

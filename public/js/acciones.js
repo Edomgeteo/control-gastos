@@ -1,7 +1,17 @@
 // Acciones del usuario: abren formularios y envían los cambios al servidor.
 import { pedir } from './api.js';
 import { EFECTIVO, abrirFormulario, avisar, confirmar, esRetiro, nombreDe } from './componentes.js';
-import { fecha, miles, pesos } from './formato.js';
+import { fecha, fechaHora, miles, pesos } from './formato.js';
+
+/** Campos de fecha y hora; en un registro nuevo proponen el momento actual. */
+function camposMomento(hoy, m = null, etiqueta = 'Fecha') {
+  const ahora = new Date();
+  const hora = [ahora.getHours(), ahora.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
+  return [
+    { nombre: 'fecha', etiqueta, tipo: 'date', valor: m?.fecha ?? hoy, maximo: hoy, mitad: true },
+    { nombre: 'hora', etiqueta: 'Hora', tipo: 'time', valor: m ? m.hora : hora, mitad: true },
+  ];
+}
 
 const pares = (lista) => lista.map((e) => [e.id, e.nombre]);
 
@@ -22,7 +32,7 @@ export function crearAcciones(contexto) {
     const { estado } = contexto;
     const ahorros = cuentaDeTipo('ahorros');
     const salario = estado.valoresBase.salario || null;
-    const campoFecha = { nombre: 'fecha', etiqueta: 'Fecha', tipo: 'date', valor: m?.fecha ?? estado.hoy, maximo: estado.hoy };
+    const momento = camposMomento(estado.hoy, m);
     const campoMonto = { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: m?.monto ?? (tipo === 'ingreso' ? salario : null) };
     const descripcion = {
       nombre: 'descripcion', tipo: 'text', valor: m?.descripcion,
@@ -34,17 +44,17 @@ export function crearAcciones(contexto) {
     const campos = {
       ingreso: [
         { nombre: 'origen', etiqueta: 'Tipo de ingreso', tipo: 'lista', opciones: Object.entries(estado.opciones.tiposIngreso), valor: m?.origen ?? 'salario' },
-        campoMonto, campoFecha, descripcion, cuenta('Cuenta que lo recibe', ahorros),
+        campoMonto, ...momento, descripcion, cuenta('Cuenta que lo recibe', ahorros),
       ],
       gasto: [
         campoMonto,
         { nombre: 'categoriaId', etiqueta: 'Categoría', tipo: 'lista', opciones: pares(estado.categorias), valor: m?.categoriaId },
-        cuenta('Cuenta de origen', ahorros), campoFecha, descripcion,
+        cuenta('Cuenta de origen', ahorros), ...momento, descripcion,
       ],
       transferencia: [
         campoMonto, cuenta('Desde', ahorros),
         cuenta('Hacia', estado.cuentas.find((c) => c.id !== ahorros).id, 'cuentaDestinoId'),
-        campoFecha, descripcion,
+        ...momento, descripcion,
       ],
     }[tipo];
 
@@ -66,7 +76,7 @@ export function crearAcciones(contexto) {
       campos: [
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
         { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(estado.cuentas.filter((c) => c.id !== EFECTIVO)), valor: cuentaDeTipo('ahorros') },
-        { nombre: 'fecha', etiqueta: 'Fecha', tipo: 'date', valor: estado.hoy, maximo: estado.hoy },
+        ...camposMomento(estado.hoy),
         { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', tipo: 'text' },
       ],
       alEnviar: (valores) => guardar('POST', 'movimientos',
@@ -116,7 +126,7 @@ export function crearAcciones(contexto) {
       boton: 'Registrar pago',
       campos: [
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: s.monto },
-        { nombre: 'fecha', etiqueta: 'Fecha del pago', tipo: 'date', valor: estado.hoy, maximo: estado.hoy },
+        ...camposMomento(estado.hoy, null, 'Fecha del pago'),
       ],
       alEnviar: (v) => guardar('POST', `suscripciones/${id}/pagar`, v, 'Pago registrado como gasto.'),
     });
@@ -159,7 +169,7 @@ export function crearAcciones(contexto) {
       const m = buscar('movimientos', id);
       confirmar(m.tipo === 'transferencia' && !esRetiro(m)
         ? '¿Borrar esta transferencia?' : `¿Borrar este ${esRetiro(m) ? 'retiro' : m.tipo}?`,
-        `${pesos(m.monto)} del ${fecha(m.fecha)}${m.descripcion ? ` (${m.descripcion})` : ''}. Los saldos se recalcularán.`,
+        `${pesos(m.monto)} del ${fechaHora(m)}${m.descripcion ? ` (${m.descripcion})` : ''}. Los saldos se recalcularán.`,
         () => guardar('DELETE', `movimientos/${id}`, null, 'Registro borrado.'));
     },
     'nueva-suscripcion': () => formularioSuscripcion(),

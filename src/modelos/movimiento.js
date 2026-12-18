@@ -17,6 +17,7 @@ export function construirMovimiento(entrada, datos, hoy, existente = null) {
     id: existente?.id ?? crypto.randomUUID(),
     tipo,
     fecha: v.fecha('fecha', { maxima: hoy }),
+    hora: v.hora('hora'),
     monto: v.monto('monto'),
     // La descripción solo es obligatoria en los ingresos.
     descripcion: v.texto('descripcion', { obligatorio: tipo === 'ingreso' }),

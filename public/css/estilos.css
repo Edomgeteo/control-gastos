@@ -161,7 +161,9 @@ dialog {
   border: 1px solid var(--borde); border-radius: 18px; background: var(--superficie); color: var(--texto);
 }
 dialog::backdrop { background: #030916cc; }
-dialog form { display: grid; gap: 15px; }
+dialog form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 12px; }
+dialog form > * { grid-column: 1 / -1; }
+dialog form > .mitad { grid-column: span 1; }
 dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 
 /* Pestañas de configuración */

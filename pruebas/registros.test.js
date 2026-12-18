@@ -25,6 +25,20 @@ test('rechaza montos, fechas y campos inválidos sin guardar nada', (t) => {
   assert.equal(almacen.datos.movimientos.length, 0);
 });
 
+test('la hora se valida, se guarda y es opcional', (t) => {
+  const { api, almacen } = preparar(t);
+  for (const hora of ['24:00', '9:30', '12:60', 'tarde', 930]) {
+    assert.throws(() => api('POST', 'movimientos', { ...gasto('2026-03-01', 100), hora }), campoInvalido('hora'));
+  }
+  const g = api('POST', 'movimientos', { ...gasto('2026-03-01', 100), hora: '14:05' });
+  assert.equal(almacen.datos.movimientos[0].hora, '14:05');
+  // Los registros antiguos no tienen hora y se pueden seguir editando sin ella.
+  api('PUT', `movimientos/${g.id}`, { ...gasto('2026-03-01', 200), hora: '' });
+  assert.equal(almacen.datos.movimientos[0].hora, undefined);
+  const s = api('POST', 'suscripciones', suscripcion());
+  assert.equal(api('POST', `suscripciones/${s.id}/pagar`, { fecha: '2026-03-20', hora: '08:00', monto: 1 }).hora, '08:00');
+});
+
 test('los saldos reflejan crear, editar y borrar', (t) => {
   const { api, saldo, iniciales } = preparar(t);
   iniciales(100_000, 50_000);

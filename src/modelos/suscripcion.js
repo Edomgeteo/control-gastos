@@ -31,6 +31,7 @@ export function construirSuscripcion(entrada, datos, existente = null) {
 export function pagarSuscripcion(suscripcion, entrada, hoy) {
   const v = new Validador(entrada);
   const fecha = v.fecha('fecha', { maxima: hoy });
+  const hora = v.hora('hora');
   const monto = v.monto('monto');
   v.terminar();
 
@@ -38,6 +39,7 @@ export function pagarSuscripcion(suscripcion, entrada, hoy) {
     id: crypto.randomUUID(),
     tipo: 'gasto',
     fecha,
+    hora,
     monto,
     descripcion: suscripcion.nombre,
     cuentaId: suscripcion.cuentaId,

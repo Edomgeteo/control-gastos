@@ -37,6 +37,13 @@ export class Validador {
     return valor;
   }
 
+  /** Hora HH:MM de 24 horas. Es opcional: los registros antiguos no la tienen. */
+  hora(campo) {
+    const valor = this.entrada[campo] || undefined;
+    if (valor !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(valor)) this.error(campo, 'La hora no es válida.');
+    return valor;
+  }
+
   texto(campo, { obligatorio = true, maximo = 120 } = {}) {
     const original = this.entrada[campo] ?? '';
     if (typeof original !== 'string') {
