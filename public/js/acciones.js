@@ -13,6 +13,9 @@ function camposMomento(hoy, m = null, etiqueta = 'Fecha') {
   ];
 }
 
+/** Nequi es la cuenta más usada: va primero al gastar, transferir y retirar. */
+const nequiPrimero = (cuentas) => [...cuentas].sort((a, b) => (b.id === 'nequi') - (a.id === 'nequi'));
+
 const pares = (lista) => lista.map((e) => [e.id, e.nombre]);
 
 /** `contexto.estado` son los datos actuales; `contexto.recargar` vuelve a pedirlos. */
@@ -30,7 +33,7 @@ export function crearAcciones(contexto) {
   // --- Movimientos ---
   function formularioMovimiento(tipo, m = null) {
     const { estado } = contexto;
-    const ahorros = cuentaDeTipo('ahorros');
+    const cuentas = tipo === 'ingreso' ? estado.cuentas : nequiPrimero(estado.cuentas);
     const salario = estado.valoresBase.salario || null;
     const momento = camposMomento(estado.hoy, m);
     const campoMonto = { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: m?.monto ?? (tipo === 'ingreso' ? salario : null) };
@@ -39,21 +42,21 @@ export function crearAcciones(contexto) {
       etiqueta: tipo === 'ingreso' ? 'Descripción' : 'Descripción (opcional)',
     };
     const cuenta = (etiqueta, valor, nombre = 'cuentaId') =>
-      ({ nombre, etiqueta, tipo: 'lista', opciones: pares(estado.cuentas), valor: m?.[nombre] ?? valor });
+      ({ nombre, etiqueta, tipo: 'lista', opciones: pares(cuentas), valor: m?.[nombre] ?? valor });
 
     const campos = {
       ingreso: [
         { nombre: 'origen', etiqueta: 'Tipo de ingreso', tipo: 'lista', opciones: Object.entries(estado.opciones.tiposIngreso), valor: m?.origen ?? 'salario' },
-        campoMonto, ...momento, descripcion, cuenta('Cuenta que lo recibe', ahorros),
+        campoMonto, ...momento, descripcion, cuenta('Cuenta que lo recibe', cuentaDeTipo('ahorros')),
       ],
       gasto: [
         campoMonto,
         { nombre: 'categoriaId', etiqueta: 'Categoría', tipo: 'lista', opciones: pares(estado.categorias), valor: m?.categoriaId },
-        cuenta('Cuenta de origen', ahorros), ...momento, descripcion,
+        cuenta('Cuenta de origen', cuentas[0].id), ...momento, descripcion,
       ],
       transferencia: [
-        campoMonto, cuenta('Desde', ahorros),
-        cuenta('Hacia', estado.cuentas.find((c) => c.id !== ahorros).id, 'cuentaDestinoId'),
+        campoMonto, cuenta('Desde', cuentas[0].id),
+        cuenta('Hacia', cuentas[1].id, 'cuentaDestinoId'),
         ...momento, descripcion,
       ],
     }[tipo];
@@ -75,7 +78,7 @@ export function crearAcciones(contexto) {
       texto: `El dinero pasa a ${efectivo}. No cuenta como gasto hasta que lo uses.`,
       campos: [
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
-        { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(estado.cuentas.filter((c) => c.id !== EFECTIVO)), valor: cuentaDeTipo('ahorros') },
+        { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(nequiPrimero(estado.cuentas).filter((c) => c.id !== EFECTIVO)) },
         ...camposMomento(estado.hoy),
         { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', tipo: 'text' },
       ],

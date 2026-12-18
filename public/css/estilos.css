@@ -12,7 +12,7 @@
   --accion-viva: #ffab5c;
   --sobre-accion: #1c0f00;
   --positivo: #5fd6a0;
-  --negativo: #ff8f8f;
+  --negativo: #ff6b6b;
   --radio: 14px;
   color-scheme: dark;
 }
@@ -33,6 +33,7 @@ main:focus { outline: none; }
 .pequeno { font-size: .87rem; }
 .positivo { color: var(--positivo); }
 .negativo { color: var(--negativo); }
+.efectivo { color: var(--accion); }
 
 /* Barra superior y menú */
 .superior {
@@ -79,7 +80,6 @@ main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 32px 100px;
 .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .fila > label { margin: 0; }
 .fila > select { width: auto; }
-.rejilla { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
 .tarjeta { min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; }
 .tarjeta > header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .tarjeta > header:last-child { margin-bottom: 0; }

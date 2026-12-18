@@ -137,10 +137,13 @@ export const ordenar = (movimientos) =>
 export const EFECTIVO = 'efectivo';
 export const esRetiro = (m) => m.tipo === 'transferencia' && m.cuentaDestinoId === EFECTIVO;
 
+/** Color de un saldo: rojo si es negativo y naranja si es el de Efectivo. */
+export const colorSaldo = (c) => (c.saldo < 0 ? 'negativo' : c.id === EFECTIVO ? 'efectivo' : '');
+
 const SIGNO = { ingreso: '+', gasto: '−', transferencia: '' };
-const COLOR = { ingreso: 'positivo', gasto: '', transferencia: 'suave' };
+const COLOR = { ingreso: 'positivo', gasto: 'negativo', transferencia: 'suave' };
 export const montoMovimiento = (m) =>
-  `<span class="monto ${COLOR[m.tipo]}">${SIGNO[m.tipo]}${pesos(m.monto)}</span>`;
+  `<span class="monto ${esRetiro(m) ? 'efectivo' : COLOR[m.tipo]}">${SIGNO[m.tipo]}${pesos(m.monto)}</span>`;
 
 export function detalleMovimiento(m, estado) {
   if (m.tipo === 'ingreso') return estado.opciones.tiposIngreso[m.origen];

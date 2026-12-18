@@ -13,11 +13,11 @@ const tarjeta = (titulo, contenido) =>
   `<section class="tarjeta"><header><h2>${titulo}</h2></header>${contenido}</section>`;
 
 function resumen(r) {
-  const cifra = (titulo, valor, nota = '') => `<div><p class="suave">${titulo}</p>
-    <p class="cifra ${valor < 0 ? 'negativo' : ''}">${pesos(valor)}</p><p class="suave pequeno">${nota}</p></div>`;
+  const cifra = (titulo, valor, nota = '', color = valor < 0 ? 'negativo' : '') => `<div><p class="suave">${titulo}</p>
+    <p class="cifra ${color}">${pesos(valor)}</p><p class="suave pequeno">${nota}</p></div>`;
   return `<div class="cifras">
-    ${cifra('Ingresos', r.ingresos, `Salario: ${pesos(r.ingresosPorOrigen.salario)}<br>Oficios varios: ${pesos(r.ingresosPorOrigen.oficios)}`)}
-    ${cifra('Gastos', r.gastos, `Suscripciones: ${pesos(sumar(r.suscripciones, 'monto'))}`)}
+    ${cifra('Ingresos', r.ingresos, `Salario: ${pesos(r.ingresosPorOrigen.salario)}<br>Oficios varios: ${pesos(r.ingresosPorOrigen.oficios)}`, 'positivo')}
+    ${cifra('Gastos', r.gastos, `Suscripciones: ${pesos(sumar(r.suscripciones, 'monto'))}`, 'negativo')}
     ${cifra('Ingresos menos gastos', r.resultado)}
     ${cifra('Saldo final', r.saldoFinal, `Al inicio: ${pesos(r.saldoInicio)}`)}</div>`;
 }
