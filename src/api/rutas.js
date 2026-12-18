@@ -1,7 +1,7 @@
 // API local: conecta las peticiones con los modelos y la lógica financiera.
 import { PERIODICIDADES, TIPOS_CUENTA, TIPOS_INGRESO } from '../configuracion/opciones.js';
-import { esMesValido, hoyLocal } from '../finanzas/fechas.js';
-import { informeMensual } from '../finanzas/informe.js';
+import { esFechaValida, esMesValido, hoyLocal } from '../finanzas/fechas.js';
+import { informe } from '../finanzas/informe.js';
 import { saldoCuenta } from '../finanzas/saldos.js';
 import { simular } from '../finanzas/simulador.js';
 import { construirCategoria, construirCuenta, construirValoresBase } from '../modelos/ajustes.js';
@@ -19,6 +19,10 @@ function buscar(lista, id, que) {
 
 /** Crea el despachador de la API. `hoy` se puede sustituir en las pruebas. */
 export function crearApi(almacen, hoy = hoyLocal) {
+  const informeDe = (tipo) => ({ id }) => {
+    if (!esFechaValida(id)) throw new ErrorValidacion({ fecha: 'La fecha no es válida.' });
+    return informe(almacen.datos, tipo, id);
+  };
   const rutas = {
     'GET estado': () => ({
       ...almacen.datos,
@@ -140,8 +144,11 @@ export function crearApi(almacen, hoy = hoyLocal) {
     },
     'GET informe/:id': ({ id }) => {
       if (!esMesValido(id)) throw new ErrorValidacion({ mes: 'El mes no es válido.' });
-      return informeMensual(almacen.datos, id);
+      return informe(almacen.datos, 'mes', `${id}-01`);
     },
+    'GET informe/:id/dia': informeDe('dia'),
+    'GET informe/:id/semana': informeDe('semana'),
+    'GET informe/:id/mes': informeDe('mes'),
   };
 
   /** Resuelve "recurso/:id/accion" y ejecuta la ruta correspondiente. */

@@ -33,6 +33,8 @@ jobs:
           mkdir _sitio/src
           cp -r src/api src/configuracion src/finanzas src/modelos src/nube _sitio/src/
           rm _sitio/src/api/acceso.js _sitio/src/configuracion/configuracion.js _sitio/src/configuracion/red.js
+          # La aplicación compara este archivo para saber si hay una versión nueva.
+          echo "$GITHUB_SHA" > _sitio/version.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _sitio

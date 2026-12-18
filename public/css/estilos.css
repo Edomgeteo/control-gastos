@@ -183,6 +183,12 @@ dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top:
 .pestanas button[aria-pressed=true] { color: var(--texto); font-weight: 600; border-color: var(--azul); }
 .pestanas button:focus-visible { outline-offset: -3px; }
 
+/* Selector de día, semana o mes del informe */
+.periodo { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between; }
+.periodo .fila { flex-wrap: nowrap; }
+.periodo .fila .boton { padding-inline: 14px; font-size: 1.2rem; line-height: 1.2; }
+.periodo .fila .boton:disabled { cursor: default; }
+
 details summary { cursor: pointer; font-weight: 600; }
 details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 6px; color: var(--texto-suave); max-width: 75ch; }
 
@@ -205,6 +211,8 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
 @media (max-width: 520px) {
   #usuario { display: none; } /* pasa al menú */
   .usuario-menu { display: block; }
+  .periodo > * { width: 100%; }
+  .periodo .pestanas button, .periodo #fecha-informe { flex: 1; min-width: 0; }
   .acciones-registro { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .lista li.con-accion { flex-wrap: wrap; }
   .lista li.con-accion .detalle { flex-basis: 100%; }

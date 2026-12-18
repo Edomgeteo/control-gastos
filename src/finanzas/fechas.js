@@ -34,6 +34,16 @@ export function ultimoDia(mes) {
   return aTexto(new Date(Date.UTC(anio, numero, 0)));
 }
 
+/** Día, semana (de lunes a domingo) o mes que contiene una fecha. */
+export function periodoDe(tipo, fecha) {
+  if (tipo === 'dia') return { tipo, desde: fecha, hasta: fecha };
+  if (tipo === 'semana') {
+    const desde = sumarDias(fecha, -((aFecha(fecha).getUTCDay() + 6) % 7));
+    return { tipo, desde, hasta: sumarDias(desde, 6) };
+  }
+  return { tipo, desde: `${fecha.slice(0, 7)}-01`, hasta: ultimoDia(fecha.slice(0, 7)) };
+}
+
 /** Fecha del cobro siguiente; `diaCobro` conserva el día original (29, 30 o 31). */
 export function siguienteCobro(fecha, periodicidad, diaCobro) {
   if (periodicidad === 'semanal') return sumarDias(fecha, 7);

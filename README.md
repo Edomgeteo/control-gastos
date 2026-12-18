@@ -1,6 +1,6 @@
 # Control de gastos
 
-Aplicación web local para llevar tus finanzas personales: salario en la cuenta de ahorros, oficios varios en Nequi, gastos diarios, suscripciones, deudas por pagar, transferencias, simulador de pagos e informe mensual.
+Aplicación web local para llevar tus finanzas personales: salario en la cuenta de ahorros, oficios varios en Nequi, gastos diarios, suscripciones, deudas por pagar, transferencias, simulador de pagos e informes por día, semana o mes, con descarga en PDF.
 
 Funciona de dos formas: en tu computador, como se explica aquí, o publicada en internet con Supabase y GitHub Pages, como explica [PUBLICAR.md](PUBLICAR.md). Los datos de una y otra son independientes.
 
@@ -74,6 +74,7 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 - **Saldo de una cuenta** = saldo inicial + ingresos − gastos + transferencias recibidas − transferencias enviadas.
 - **Transferencias:** cambian el saldo de cada cuenta, pero no el total de ingresos, el de gastos ni el saldo conjunto.
 - **Suscripciones:** solo cuentan como gasto cuando registras su pago. Aparecen en su categoría y, además, en el desglose por suscripción; no se suman dos veces.
+- **Semana:** va de lunes a domingo.
 - **Cuadre:** el informe calcula cada total por dos caminos y muestra si coinciden.
 
 ## Decisiones técnicas
@@ -88,6 +89,8 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 | No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones o en Deudas por pagar. |
 | Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
 | Anotar una deuda no cambia los saldos; cada abono es un gasto | El dinero solo sale de la cuenta cuando pagas. Si ya registraste esa compra como gasto, no la anotes también como deuda: contaría dos veces. |
+| El PDF se crea en el propio equipo, sin bibliotecas | Tus datos no se envían a ningún servicio. No admite emojis: se ven como «?». |
+| La versión en la nube se actualiza sola | Al abrirla o volver a ella compara `version.txt`; si hay una versión nueva, recarga. |
 | Una suscripción con pagos no se borra, se desactiva; una categoría en uso tampoco se borra | Así los informes anteriores no cambian. |
 | El acceso desde la red es opcional (`--celular`) | Sin esa opción, nadie más en la red puede conectarse. |
 

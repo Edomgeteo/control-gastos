@@ -1,8 +1,9 @@
-// Informe mensual: totales, desgloses, comparación y verificación de cuadre.
-import { sumarDias, sumarMeses, ultimoDia } from './fechas.js';
+// Informe de un día, una semana o un mes: totales, desgloses, comparación y verificación de cuadre.
+import { abonado } from '../modelos/deuda.js';
+import { periodoDe, sumarDias } from './fechas.js';
 import { saldoCuenta, sumar, totales } from './saldos.js';
 
-const delMes = (datos, mes) => datos.movimientos.filter((m) => m.fecha.startsWith(mes));
+const entre = (datos, { desde, hasta }) => datos.movimientos.filter((m) => m.fecha >= desde && m.fecha <= hasta);
 
 /** Agrupa movimientos por una clave y devuelve Map(clave -> { monto, cantidad }). */
 function agrupar(movimientos, clave) {
@@ -16,13 +17,14 @@ function agrupar(movimientos, clave) {
   return grupos;
 }
 
-export function informeMensual(datos, mes) {
-  const anterior = sumarMeses(mes, -1);
-  const fin = ultimoDia(mes);
-  const vispera = sumarDias(`${mes}-01`, -1);
+/** Informe del periodo ('dia', 'semana' o 'mes') que contiene la fecha. */
+export function informe(datos, tipo, fecha) {
+  const periodo = periodoDe(tipo, fecha);
+  const vispera = sumarDias(periodo.desde, -1);
+  const anterior = periodoDe(tipo, vispera);
 
-  const movimientos = delMes(datos, mes);
-  const previos = delMes(datos, anterior);
+  const movimientos = entre(datos, periodo);
+  const previos = entre(datos, anterior);
   const gastos = movimientos.filter((m) => m.tipo === 'gasto');
   const gastosPrevios = previos.filter((m) => m.tipo === 'gasto');
   const resumen = totales(movimientos);
@@ -37,7 +39,7 @@ export function informeMensual(datos, mes) {
       gastos: totales(propios).gastos,
       recibido: sumar(movimientos.filter((m) => m.tipo === 'transferencia' && m.cuentaDestinoId === c.id)),
       enviado: sumar(propios.filter((m) => m.tipo === 'transferencia')),
-      saldoFinal: saldoCuenta(datos, c, fin),
+      saldoFinal: saldoCuenta(datos, c, periodo.hasta),
     };
   });
 
@@ -60,6 +62,15 @@ export function informeMensual(datos, mes) {
     .map((s) => ({ id: s.id, nombre: s.nombre, ...pagosSuscripcion.get(s.id) }))
     .sort((a, b) => b.monto - a.monto);
 
+  const abonos = agrupar(gastos.filter((m) => m.deudaId), 'deudaId');
+  const deudas = datos.deudas
+    .map((d) => ({ id: d.id, nombre: d.acreedor, monto: abonos.get(d.id)?.monto ?? 0, pendiente: d.monto - abonado(datos, d.id) }))
+    .filter((d) => d.monto > 0 || d.pendiente > 0);
+
+  // Solo los días con registros, del primero al último.
+  const dias = [...new Set(movimientos.map((m) => m.fecha))].sort()
+    .map((dia) => ({ fecha: dia, ...totales(movimientos.filter((m) => m.fecha === dia)) }));
+
   const origenes = agrupar(movimientos.filter((m) => m.tipo === 'ingreso'), 'origen');
   const saldoInicio = sumar(cuentas, (c) => c.saldoInicio);
   const saldoFinal = sumar(cuentas, (c) => c.saldoFinal);
@@ -69,6 +80,8 @@ export function informeMensual(datos, mes) {
     ['Los ingresos por cuenta suman el total de ingresos', sumar(cuentas, (c) => c.ingresos) === resumen.ingresos],
     ['Los gastos por cuenta suman el total de gastos', sumar(cuentas, (c) => c.gastos) === resumen.gastos],
     ['Los gastos por categoría suman el total de gastos', sumar(categorias) === resumen.gastos],
+    ['Los días suman el total de ingresos y de gastos',
+      sumar(dias, (d) => d.ingresos) === resumen.ingresos && sumar(dias, (d) => d.gastos) === resumen.gastos],
     ['Las transferencias enviadas y recibidas son iguales',
       sumar(cuentas, (c) => c.enviado) === sumar(cuentas, (c) => c.recibido)],
     ['El saldo final de cada cuenta coincide con sus movimientos', cuentas.every((c) =>
@@ -78,7 +91,7 @@ export function informeMensual(datos, mes) {
   ].map(([texto, correcto]) => ({ texto, correcto }));
 
   return {
-    mes,
+    ...periodo,
     ...resumen,
     saldoInicio,
     saldoFinal,
@@ -90,9 +103,11 @@ export function informeMensual(datos, mes) {
     cuentas,
     categorias,
     suscripciones,
-    // Solo hay comparación si el mes anterior tiene registros.
+    deudas,
+    dias,
+    // Solo hay comparación si el periodo anterior tiene registros.
     anterior: previos.length
-      ? { mes: anterior, ...totales(previos), saldoFinal: saldoInicio }
+      ? { ...anterior, ...totales(previos), saldoFinal: saldoInicio }
       : null,
     movimientos,
     verificaciones,

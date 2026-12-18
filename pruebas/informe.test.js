@@ -31,7 +31,7 @@ test('totales, desgloses y saldo final calculados a mano', (t) => {
   assert.deepEqual(i.categorias.map((c) => [c.id, c.monto, c.montoAnterior]), [
     ['alimentacion', 250_000, 0], ['suscripciones', 80_000, 0], ['transporte', 50_000, 0], ['salud', 0, 300_000]]);
   assert.deepEqual(i.anterior, {
-    mes: '2026-02', ingresos: 2_000_000, gastos: 300_000, resultado: 1_700_000, saldoFinal: 2_300_000 });
+    tipo: 'mes', desde: '2026-02-01', hasta: '2026-02-28', ingresos: 2_000_000, gastos: 300_000, resultado: 1_700_000, saldoFinal: 2_300_000 });
   assert.ok(i.verificaciones.every((v) => v.correcto));
 });
 

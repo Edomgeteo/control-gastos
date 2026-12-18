@@ -15,6 +15,13 @@ export const hora = (texto) => formatoHora.format(new Date(`2000-01-01T${texto}:
 export const fechaHora = (m) => fecha(m.fecha) + (m.hora ? `, ${hora(m.hora)}` : '');
 export const mes = (texto) => formatoMes.format(new Date(`${texto}-01T00:00:00Z`));
 
+const formatoDia = conUtc({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** Nombre de un día, una semana o un mes: { tipo, desde, hasta }. */
+export const periodo = ({ tipo, desde, hasta }) => {
+  if (tipo === 'dia') return formatoDia.format(new Date(`${desde}T00:00:00Z`));
+  return tipo === 'semana' ? `${fecha(desde)} al ${fecha(hasta)}` : mes(desde.slice(0, 7));
+};
+
 /** Escapa texto escrito por el usuario antes de insertarlo en el HTML. */
 export const esc = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

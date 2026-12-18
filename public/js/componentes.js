@@ -152,6 +152,9 @@ export function detalleMovimiento(m, estado) {
   if (m.tipo === 'gasto') return nombreDe(estado.categorias, m.categoriaId);
   return esRetiro(m) ? 'Retiro en efectivo' : 'Entre cuentas';
 }
+/** Nombres de las cuentas del registro: una, o dos si es transferencia. */
+export const cuentasDe = (m, estado) =>
+  [m.cuentaId, ...(m.tipo === 'transferencia' ? [m.cuentaDestinoId] : [])].map((id) => nombreDe(estado.cuentas, id));
 /** HTML con la cuenta del registro, en su color. */
 export const cuentaMovimiento = (m, estado) =>
   nombreCuenta(estado.cuentas, m.cuentaId)

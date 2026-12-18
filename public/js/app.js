@@ -1,4 +1,5 @@
 // Arranque de la interfaz: navegación, datos compartidos y acciones.
+import { buscarActualizacion } from './actualizar.js';
 import { crearAcciones } from './acciones.js';
 import { mostrarAcceso } from './acceso.js';
 import { pedir, usarUsuario } from './api.js';
@@ -21,7 +22,7 @@ const VISTAS = {
   suscripciones: ['Suscripciones', suscripciones, '<path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/>'],
   deudas: ['Deudas por pagar', deudas, '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
   simulador: ['Simulador', simulador, '<path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'],
-  informe: ['Informe mensual', informe, '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'],
+  informe: ['Informes y PDF', informe, '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'],
   cuentas: ['Saldos y cuentas', cuentas, '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01"/>'],
   configuracion: ['Configuración', configuracion, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
 };
@@ -114,6 +115,13 @@ document.getElementById('cerrar-sesion').addEventListener('click', async () => {
   }
 });
 
+// Al abrir la aplicación y cada vez que vuelve a la pantalla.
+const actualizar = () => buscarActualizacion(() => contexto.usuario && !document.hidden
+  && !document.getElementById('dialogo').open && !document.activeElement?.matches('input, select'));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && contexto.usuario) actualizar();
+});
+
 async function iniciar(usuario) {
   contexto.usuario = usuario;
   usarUsuario(usuario.id);
@@ -121,6 +129,7 @@ async function iniciar(usuario) {
   document.querySelectorAll('[data-usuario]').forEach((e) => { e.textContent = usuario.nombre; });
   document.getElementById('controles').hidden = false;
   await abrirVista();
+  actualizar();
 }
 
 try {

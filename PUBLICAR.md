@@ -33,7 +33,7 @@ El correo incluido en Supabase envía pocos mensajes por hora y solo a miembros 
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.
 - **iPhone (Safari):** Compartir > **Agregar a inicio**.
 
-La aplicación instalada también necesita internet y se actualiza sola.
+La aplicación instalada también necesita internet. Se actualiza sola al abrirla o al volver a ella.
 
 ## Mantenimiento
 
