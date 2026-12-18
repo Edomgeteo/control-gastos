@@ -13,6 +13,8 @@ const TIPOS = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
 };
 const TAMANO_MAXIMO = 1_000_000;
 // Con --celular la aplicación también se abre desde otros equipos de la misma red.

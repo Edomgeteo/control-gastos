@@ -28,6 +28,13 @@ Cada vez que se suba un cambio a `main`, se ejecutan las pruebas y, si pasan, se
 
 El correo incluido en Supabase envía pocos mensajes por hora y solo a miembros de tu organización. Para otra persona, crea el usuario desde **Authentication > Users > Add user**.
 
+## Instalarla en el celular
+
+- **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.
+- **iPhone (Safari):** Compartir > **Agregar a inicio**.
+
+La aplicación instalada también necesita internet y se actualiza sola.
+
 ## Mantenimiento
 
 - **Pausa:** el plan gratis pausa los proyectos tras cerca de una semana sin uso. Se reactivan desde el panel de Supabase.
