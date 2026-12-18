@@ -132,6 +132,10 @@ export const nombreDe = (lista, id) => lista.find((e) => e.id === id)?.nombre ??
 export const ordenar = (movimientos) =>
   [...movimientos].reverse().sort((a, b) => b.fecha.localeCompare(a.fecha));
 
+/** Un retiro es una transferencia hacia Efectivo: cambia de lugar el dinero, no es un gasto. */
+export const EFECTIVO = 'efectivo';
+export const esRetiro = (m) => m.tipo === 'transferencia' && m.cuentaDestinoId === EFECTIVO;
+
 const SIGNO = { ingreso: '+', gasto: '−', transferencia: '' };
 const COLOR = { ingreso: 'positivo', gasto: '', transferencia: 'suave' };
 export const montoMovimiento = (m) =>
@@ -140,7 +144,7 @@ export const montoMovimiento = (m) =>
 export function detalleMovimiento(m, estado) {
   if (m.tipo === 'ingreso') return estado.opciones.tiposIngreso[m.origen];
   if (m.tipo === 'gasto') return nombreDe(estado.categorias, m.categoriaId);
-  return 'Entre cuentas';
+  return esRetiro(m) ? 'Retiro en efectivo' : 'Entre cuentas';
 }
 export const cuentaMovimiento = (m, estado) =>
   nombreDe(estado.cuentas, m.cuentaId)
@@ -152,7 +156,7 @@ export function tablaMovimientos(movimientos, estado, { editable = true } = {}) 
   if (!movimientos.length) return '<p class="vacio">No hay registros para mostrar.</p>';
   const filas = ordenar(movimientos).map((m) => `<tr>
     <td class="fecha">${fecha(m.fecha)}</td>
-    <td><span class="etiqueta">${TIPO[m.tipo]}</span></td>
+    <td><span class="etiqueta">${esRetiro(m) ? 'Retiro' : TIPO[m.tipo]}</span></td>
     <td class="descripcion">${esc(m.descripcion) || '<span class="suave">Sin descripción</span>'}</td>
     <td>${esc(detalleMovimiento(m, estado))}</td>
     <td>${esc(cuentaMovimiento(m, estado))}</td>
@@ -188,7 +192,8 @@ export function tablaSuscripciones(estado) {
   </tr>`).join('')}</tbody></table></div>`;
 }
 
-export const botonesRegistro = `<div class="fila">
+export const botonesRegistro = `<div class="fila acciones-registro">
   <button class="boton" data-accion="nuevo-gasto">+ Gasto</button>
   <button class="boton contorno" data-accion="nuevo-ingreso">+ Ingreso</button>
-  <button class="boton contorno" data-accion="nueva-transferencia">Transferir</button></div>`;
+  <button class="boton contorno" data-accion="nueva-transferencia">Transferir</button>
+  <button class="boton contorno" data-accion="nuevo-retiro">Retirar</button></div>`;

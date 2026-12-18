@@ -184,6 +184,7 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
 @media (max-width: 520px) {
   #usuario { display: none; } /* pasa al menú */
   .usuario-menu { display: block; }
+  .acciones-registro { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .lista li.con-accion { flex-wrap: wrap; }
   .lista li.con-accion .detalle { flex-basis: 100%; }
 }

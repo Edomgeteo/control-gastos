@@ -10,4 +10,4 @@ export const dibujar = (estado) => `
       <p class="pequeno">Saldo actual: <span class="${c.saldo < 0 ? 'negativo' : ''}">${pesos(c.saldo)}</span></p></div>
       <button class="boton chico" data-accion="editar-cuenta" data-id="${c.id}">Editar</button></li>`).join('')}</ul></section>
   <p class="suave pequeno">Al registrar un ingreso, el salario se sugiere en la cuenta de ahorros y los oficios varios, en la billetera digital.
-    Para un retiro de cajero, usa «Transferir» de Ahorros a Efectivo.</p>`;
+    Cuando saques dinero de una cuenta, usa «Retirar» para pasarlo a Efectivo.</p>`;

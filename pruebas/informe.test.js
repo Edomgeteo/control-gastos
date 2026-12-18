@@ -50,6 +50,21 @@ test('las transferencias mueven saldos, pero no ingresos, gastos ni saldo total'
   assert.ok(despues.verificaciones.every((v) => v.correcto));
 });
 
+test('un retiro pasa el dinero a efectivo y solo cuenta como gasto al usarlo', (t) => {
+  const { api, agregar, saldo } = escenario(t);
+  const antes = api('GET', 'informe/2026-03');
+  const [ahorros, nequi] = [saldo('ahorros'), saldo('nequi')];
+  agregar(transferencia('2026-03-10', 200_000, 'ahorros', 'efectivo'));
+  agregar(transferencia('2026-03-10', 50_000, 'nequi', 'efectivo'));
+  assert.deepEqual([saldo('ahorros'), saldo('nequi'), saldo('efectivo')], [ahorros - 200_000, nequi - 50_000, 250_000]);
+  assert.equal(api('GET', 'informe/2026-03').gastos, antes.gastos);
+  agregar(gasto('2026-03-11', 30_000, 'otros', 'efectivo'));
+  const despues = api('GET', 'informe/2026-03');
+  assert.equal(despues.gastos, antes.gastos + 30_000);
+  assert.equal(saldo('efectivo'), 220_000);
+  assert.ok(despues.verificaciones.every((v) => v.correcto));
+});
+
 test('sin datos en el mes anterior no hay comparación', (t) => {
   const { api } = escenario(t);
   assert.equal(api('GET', 'informe/2026-02').anterior, null);

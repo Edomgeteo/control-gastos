@@ -84,7 +84,7 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 | En la nube, una fila por usuario con número de versión | Reutiliza los mismos cálculos, y un cambio hecho en el celular no pisa otro del laptop. |
 | Archivo JSON en la versión local | Es suficiente para una persona, y es fácil de copiar y revisar. |
 | Pesos enteros, sin centavos | Las sumas son exactas. |
-| Tres cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros, Nequi y efectivo. Un retiro de cajero se registra como transferencia. |
+| Tres cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros, Nequi y efectivo. «Retirar» guarda una transferencia hacia efectivo, por eso no cuenta como gasto. |
 | No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones. |
 | Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
 | Una suscripción con pagos no se borra, se desactiva; una categoría en uso tampoco se borra | Así los informes anteriores no cambian. |

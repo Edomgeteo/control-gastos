@@ -1,6 +1,6 @@
 // Acciones del usuario: abren formularios y envían los cambios al servidor.
 import { pedir } from './api.js';
-import { abrirFormulario, avisar, confirmar, nombreDe } from './componentes.js';
+import { EFECTIVO, abrirFormulario, avisar, confirmar, esRetiro, nombreDe } from './componentes.js';
 import { fecha, miles, pesos } from './formato.js';
 
 const pares = (lista) => lista.map((e) => [e.id, e.nombre]);
@@ -49,12 +49,29 @@ export function crearAcciones(contexto) {
     }[tipo];
 
     abrirFormulario({
-      titulo: `${m ? 'Editar' : 'Registrar'} ${tipo}`,
+      titulo: `${m ? 'Editar' : 'Registrar'} ${m && esRetiro(m) ? 'retiro' : tipo}`,
       campos,
       alEnviar: (valores) => guardar(m ? 'PUT' : 'POST', m ? `movimientos/${m.id}` : 'movimientos',
         { ...valores, tipo }, m ? 'Registro actualizado.' : 'Registro guardado.'),
     });
     if (tipo === 'ingreso' && !m) sugerirSegunOrigen(salario);
+  }
+
+  function formularioRetiro() {
+    const { estado } = contexto;
+    const efectivo = nombreDe(estado.cuentas, EFECTIVO);
+    abrirFormulario({
+      titulo: 'Registrar retiro',
+      texto: `El dinero pasa a ${efectivo}. No cuenta como gasto hasta que lo uses.`,
+      campos: [
+        { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
+        { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(estado.cuentas.filter((c) => c.id !== EFECTIVO)), valor: cuentaDeTipo('ahorros') },
+        { nombre: 'fecha', etiqueta: 'Fecha', tipo: 'date', valor: estado.hoy, maximo: estado.hoy },
+        { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', tipo: 'text' },
+      ],
+      alEnviar: (valores) => guardar('POST', 'movimientos',
+        { ...valores, tipo: 'transferencia', cuentaDestinoId: EFECTIVO }, 'Retiro guardado.'),
+    });
   }
 
   // Salario -> ahorros y monto base; oficios varios -> Nequi y monto vacío.
@@ -133,13 +150,15 @@ export function crearAcciones(contexto) {
     'nuevo-gasto': () => formularioMovimiento('gasto'),
     'nuevo-ingreso': () => formularioMovimiento('ingreso'),
     'nueva-transferencia': () => formularioMovimiento('transferencia'),
+    'nuevo-retiro': formularioRetiro,
     'editar-movimiento': (id) => {
       const m = buscar('movimientos', id);
       formularioMovimiento(m.tipo, m);
     },
     'borrar-movimiento': (id) => {
       const m = buscar('movimientos', id);
-      confirmar(m.tipo === 'transferencia' ? '¿Borrar esta transferencia?' : `¿Borrar este ${m.tipo}?`,
+      confirmar(m.tipo === 'transferencia' && !esRetiro(m)
+        ? '¿Borrar esta transferencia?' : `¿Borrar este ${esRetiro(m) ? 'retiro' : m.tipo}?`,
         `${pesos(m.monto)} del ${fecha(m.fecha)}${m.descripcion ? ` (${m.descripcion})` : ''}. Los saldos se recalcularán.`,
         () => guardar('DELETE', `movimientos/${id}`, null, 'Registro borrado.'));
     },
