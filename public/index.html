@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <!-- Solo se ejecuta código propio y solo se envían datos a Supabase. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <title>Control de gastos</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="superior">
+    <a class="marca" href="#panel"><img src="icono.svg" alt="" width="32" height="32"><span>Control de gastos</span></a>
+    <div id="controles" class="controles" hidden>
+      <span id="usuario" class="suave"></span>
+      <button class="boton-menu" popovertarget="menu" aria-label="Menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="menu" popover>
+    <nav id="navegacion" aria-label="Secciones"></nav>
+    <button id="cerrar-sesion" class="boton neutro">Cerrar sesión</button>
+  </div>
+  <main id="vista" tabindex="-1"></main>
+  <dialog id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
+  <div id="avisos" role="status" aria-live="polite"></div>
+  <noscript>Esta aplicación necesita JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

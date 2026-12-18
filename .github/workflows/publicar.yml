@@ -1,0 +1,40 @@
+# Publica la aplicación en GitHub Pages con cada cambio en "main",
+# solo si pasan las pruebas.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+      - name: Reunir solo los archivos de la aplicación
+        run: |
+          mkdir _sitio
+          cp -r public/. _sitio/
+          mkdir _sitio/src
+          cp -r src/api src/configuracion src/finanzas src/modelos src/nube _sitio/src/
+          rm _sitio/src/api/acceso.js _sitio/src/configuracion/configuracion.js _sitio/src/configuracion/red.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

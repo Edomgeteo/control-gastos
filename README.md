@@ -1,0 +1,109 @@
+# Control de gastos
+
+Aplicación web local para llevar tus finanzas personales: salario en la cuenta de ahorros, oficios varios en Nequi, gastos diarios, suscripciones, transferencias, simulador de pagos e informe mensual.
+
+Funciona de dos formas: en tu computador, como se explica aquí, o publicada en internet con Supabase y GitHub Pages, como explica [PUBLICAR.md](PUBLICAR.md). Los datos de una y otra son independientes.
+
+## Instalación y ejecución
+
+Solo necesitas [Node.js](https://nodejs.org) 20 o posterior. No hay que instalar paquetes.
+
+1. Abre una terminal en la carpeta del proyecto.
+2. Ejecuta `node server.js`.
+3. Abre <http://localhost:3000> en el navegador.
+
+Para cerrarla, presiona `Ctrl + C` en la terminal. Si el puerto 3000 está ocupado, usa otro desde PowerShell:
+
+```powershell
+$env:PUERTO = 3001; node server.js
+```
+
+Para ejecutar las pruebas de cálculo: `node --test`.
+
+## Usarla también en el celular
+
+El laptop guarda los datos y el celular entra por el mismo Wi-Fi, así que ambos ven lo mismo.
+
+1. En el laptop, ejecuta `node server.js --celular`.
+2. Crea tu usuario en el laptop, en <http://localhost:3000>. Por seguridad, desde el celular solo se puede iniciar sesión.
+3. En el navegador del celular, escribe la dirección que muestra la terminal, parecida a `http://192.168.1.50:3000`.
+
+- El laptop debe estar encendido, sin suspender y con la aplicación abierta. Fuera de casa no funciona.
+- Si no abre, comprueba que ambos estén en el mismo Wi-Fi (no en una red de invitados), apaga la VPN y permite Node.js si Windows lo pregunta.
+- La dirección puede cambiar si el router asigna otra: usa siempre la que muestre la terminal.
+- **Úsalo solo en una red de confianza.** La conexión es HTTP, sin cifrar: en un Wi-Fi público alguien podría ver la contraseña y los datos. Ahí usa `node server.js`, que solo acepta conexiones del laptop.
+
+## Primeros pasos
+
+1. Crea tu usuario y contraseña. Las secciones y **Cerrar sesión** están en el botón de tres líneas, arriba a la derecha.
+2. En **Configuración > Cuentas**, escribe el saldo inicial: lo que había en cada cuenta **antes** del primer movimiento que vas a registrar.
+3. En **Configuración > Valores base**, escribe tu salario y ajusta las categorías.
+4. Agrega tus **Suscripciones**. También sirven para otros pagos que se repiten, como el arriendo. Marca como esenciales los que no puedes dejar de pagar.
+5. Registra ingresos, gastos y transferencias desde el **Panel principal** o **Registros**.
+
+## Dónde están los datos
+
+Cada usuario tiene su propio archivo en `datos/usuarios/`, y `datos/usuarios.json` indica a quién pertenece cada uno. Antes de cada cambio se guarda una copia del estado anterior con la extensión `.bak`.
+
+- **Copia de seguridad:** copia la carpeta `datos`.
+- **Recuperación:** si la aplicación avisa que el archivo está dañado, reemplázalo por su copia `.bak`.
+- Abre la aplicación una sola vez: dos servidores con el mismo archivo se sobrescribirían los cambios.
+
+## Usuarios y contraseñas
+
+- Cada usuario ve solo sus cuentas, registros, categorías y suscripciones.
+- Las contraseñas no se guardan, solo una huella irreversible (scrypt). Tras 5 intentos fallidos hay que esperar 30 segundos.
+- La sesión termina al cerrarla, al reiniciar el servidor o tras 12 horas sin uso.
+- **Los archivos de datos no están cifrados.** La contraseña protege el acceso desde la aplicación, pero quien pueda abrir la carpeta `datos` puede leerlos.
+- **Si olvidas la contraseña:** crea otro usuario, cierra la aplicación y copia el contenido de tu archivo anterior en el archivo del usuario nuevo, dentro de `datos/usuarios/`. En `datos/usuarios.json` está el `id` de cada uno. Si el archivo nuevo no existe, créalo con el nombre `<id>.json`.
+- Si había datos de antes de existir los usuarios, los hereda el primero que se cree. El original queda en `datos/datos-sin-usuario.json`.
+
+## Criterios del simulador
+
+1. Considera los cobros vencidos y los que caen dentro del plazo elegido (7, 15, 30 o 60 días), más los pagos de prueba que agregues.
+2. Solo usa el dinero que ya está en tus cuentas. No cuenta ingresos futuros.
+3. Ordena así: primero los esenciales, luego los de fecha más próxima y, si coinciden, los de menor monto. Asigna el dinero uno por uno en ese orden.
+4. Cada pago usa el saldo de su cuenta. Si no alcanza, revisa si la otra cuenta puede cubrir lo que falta e indica cuánto transferir.
+5. Si un pago esencial no se puede cubrir, aplaza todos los no esenciales para reservar dinero.
+6. Aplaza todo pago que dejaría la cuenta en negativo.
+
+Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
+
+## Cómo se calculan los totales
+
+- **Saldo de una cuenta** = saldo inicial + ingresos − gastos + transferencias recibidas − transferencias enviadas.
+- **Transferencias:** cambian el saldo de cada cuenta, pero no el total de ingresos, el de gastos ni el saldo conjunto.
+- **Suscripciones:** solo cuentan como gasto cuando registras su pago. Aparecen en su categoría y, además, en el desglose por suscripción; no se suman dos veces.
+- **Cuadre:** el informe calcula cada total por dos caminos y muestra si coinciden.
+
+## Decisiones técnicas
+
+| Decisión | Motivo |
+|---|---|
+| Node.js sin dependencias y JavaScript sin compilación | Se ejecuta con un solo comando y no hay paquetes que mantener. |
+| En la nube, una fila por usuario con número de versión | Reutiliza los mismos cálculos, y un cambio hecho en el celular no pisa otro del laptop. |
+| Archivo JSON en la versión local | Es suficiente para una persona, y es fácil de copiar y revisar. |
+| Pesos enteros, sin centavos | Las sumas son exactas. |
+| Dos cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros y Nequi. |
+| No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones. |
+| Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
+| Una suscripción con pagos no se borra, se desactiva; una categoría en uso tampoco se borra | Así los informes anteriores no cambian. |
+| El acceso desde la red es opcional (`--celular`) | Sin esa opción, nadie más en la red puede conectarse. |
+
+## Estructura
+
+```
+server.js                    Servidor local
+src/configuracion/           Opciones, datos iniciales y configuración del servidor
+src/modelos/                 Movimientos, suscripciones, ajustes y validación
+src/finanzas/                Fechas, saldos, simulador e informe
+src/nube/                    Guardado en Supabase
+supabase/                    Tabla y reglas de seguridad
+.github/workflows/           Publicación automática
+src/usuarios/                Usuarios, contraseñas y sesiones
+src/persistencia/            Lectura y escritura del archivo JSON
+src/api/                     Control de acceso y rutas que conectan la interfaz con la lógica
+public/                      Interfaz: página, estilos y vistas
+pruebas/                     Pruebas automáticas
+datos/                       Tus datos (se crea sola; excluida de Git)
+```

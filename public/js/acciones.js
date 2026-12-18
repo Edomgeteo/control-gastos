@@ -1,0 +1,163 @@
+// Acciones del usuario: abren formularios y envían los cambios al servidor.
+import { pedir } from './api.js';
+import { abrirFormulario, avisar, confirmar, nombreDe } from './componentes.js';
+import { fecha, miles, pesos } from './formato.js';
+
+const pares = (lista) => lista.map((e) => [e.id, e.nombre]);
+
+/** `contexto.estado` son los datos actuales; `contexto.recargar` vuelve a pedirlos. */
+export function crearAcciones(contexto) {
+  const guardar = async (metodo, ruta, cuerpo, mensaje) => {
+    await pedir(metodo, ruta, cuerpo);
+    avisar(mensaje);
+    // El cambio ya se guardó: un fallo al refrescar no debe invitar a repetirlo.
+    await contexto.recargar().catch((e) => avisar(e.message, true));
+  };
+  const buscar = (lista, id) => contexto.estado[lista].find((e) => e.id === id);
+  const cuentaDeTipo = (tipo) =>
+    (contexto.estado.cuentas.find((c) => c.tipo === tipo) ?? contexto.estado.cuentas[0]).id;
+
+  // --- Movimientos ---
+  function formularioMovimiento(tipo, m = null) {
+    const { estado } = contexto;
+    const ahorros = cuentaDeTipo('ahorros');
+    const salario = estado.valoresBase.salario || null;
+    const campoFecha = { nombre: 'fecha', etiqueta: 'Fecha', tipo: 'date', valor: m?.fecha ?? estado.hoy, maximo: estado.hoy };
+    const campoMonto = { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: m?.monto ?? (tipo === 'ingreso' ? salario : null) };
+    const descripcion = {
+      nombre: 'descripcion', tipo: 'text', valor: m?.descripcion,
+      etiqueta: tipo === 'ingreso' ? 'Descripción' : 'Descripción (opcional)',
+    };
+    const cuenta = (etiqueta, valor, nombre = 'cuentaId') =>
+      ({ nombre, etiqueta, tipo: 'lista', opciones: pares(estado.cuentas), valor: m?.[nombre] ?? valor });
+
+    const campos = {
+      ingreso: [
+        { nombre: 'origen', etiqueta: 'Tipo de ingreso', tipo: 'lista', opciones: Object.entries(estado.opciones.tiposIngreso), valor: m?.origen ?? 'salario' },
+        campoMonto, campoFecha, descripcion, cuenta('Cuenta que lo recibe', ahorros),
+      ],
+      gasto: [
+        campoMonto,
+        { nombre: 'categoriaId', etiqueta: 'Categoría', tipo: 'lista', opciones: pares(estado.categorias), valor: m?.categoriaId },
+        cuenta('Cuenta de origen', ahorros), campoFecha, descripcion,
+      ],
+      transferencia: [
+        campoMonto, cuenta('Desde', ahorros),
+        cuenta('Hacia', estado.cuentas.find((c) => c.id !== ahorros).id, 'cuentaDestinoId'),
+        campoFecha, descripcion,
+      ],
+    }[tipo];
+
+    abrirFormulario({
+      titulo: `${m ? 'Editar' : 'Registrar'} ${tipo}`,
+      campos,
+      alEnviar: (valores) => guardar(m ? 'PUT' : 'POST', m ? `movimientos/${m.id}` : 'movimientos',
+        { ...valores, tipo }, m ? 'Registro actualizado.' : 'Registro guardado.'),
+    });
+    if (tipo === 'ingreso' && !m) sugerirSegunOrigen(salario);
+  }
+
+  // Salario -> ahorros y monto base; oficios varios -> Nequi y monto vacío.
+  function sugerirSegunOrigen(salario) {
+    const { origen, cuentaId, monto } = document.querySelector('#dialogo form').elements;
+    origen.addEventListener('change', () => {
+      const esSalario = origen.value === 'salario';
+      cuentaId.value = cuentaDeTipo(esSalario ? 'ahorros' : 'billetera');
+      if (!salario) return;
+      // Solo se toca el monto si está vacío o es el sugerido.
+      if (esSalario && !monto.value) monto.value = miles(salario);
+      else if (!esSalario && monto.value === miles(salario)) monto.value = '';
+    });
+  }
+
+  // --- Suscripciones ---
+  function formularioSuscripcion(s = null) {
+    const { estado } = contexto;
+    abrirFormulario({
+      titulo: s ? 'Editar suscripción' : 'Nueva suscripción',
+      campos: [
+        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: s?.nombre },
+        { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: s?.monto },
+        { nombre: 'periodicidad', etiqueta: 'Periodicidad', tipo: 'lista', opciones: Object.entries(estado.opciones.periodicidades), valor: s?.periodicidad ?? 'mensual' },
+        { nombre: 'proximoCobro', etiqueta: 'Fecha del próximo cobro', tipo: 'date', valor: s?.proximoCobro ?? estado.hoy },
+        { nombre: 'cuentaId', etiqueta: 'Cuenta asociada', tipo: 'lista', opciones: pares(estado.cuentas), valor: s?.cuentaId },
+        { nombre: 'categoriaId', etiqueta: 'Categoría del gasto', tipo: 'lista', opciones: pares(estado.categorias), valor: s?.categoriaId ?? 'suscripciones' },
+        { nombre: 'esencial', etiqueta: 'Es un pago esencial', tipo: 'casilla', valor: s?.esencial, ayuda: 'El simulador le dará prioridad.' },
+        ...(s ? [{ nombre: 'activa', etiqueta: 'Suscripción activa', tipo: 'casilla', valor: s.activa }] : []),
+      ],
+      alEnviar: (valores) => guardar(s ? 'PUT' : 'POST', s ? `suscripciones/${s.id}` : 'suscripciones',
+        valores, s ? 'Suscripción actualizada.' : 'Suscripción guardada.'),
+    });
+  }
+
+  function pagarSuscripcion(id) {
+    const s = buscar('suscripciones', id);
+    const { estado } = contexto;
+    abrirFormulario({
+      titulo: `Registrar pago de ${s.nombre}`,
+      texto: `Cubre el cobro del ${fecha(s.proximoCobro)} y se descuenta de ${nombreDe(estado.cuentas, s.cuentaId)}.`,
+      boton: 'Registrar pago',
+      campos: [
+        { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: s.monto },
+        { nombre: 'fecha', etiqueta: 'Fecha del pago', tipo: 'date', valor: estado.hoy, maximo: estado.hoy },
+      ],
+      alEnviar: (v) => guardar('POST', `suscripciones/${id}/pagar`, v, 'Pago registrado como gasto.'),
+    });
+  }
+
+  // --- Configuración ---
+  function formularioCuenta(id) {
+    const c = buscar('cuentas', id);
+    abrirFormulario({
+      titulo: `Configurar ${c.nombre}`,
+      campos: [
+        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: c.nombre },
+        { nombre: 'tipo', etiqueta: 'Tipo', tipo: 'lista', opciones: Object.entries(contexto.estado.opciones.tiposCuenta), valor: c.tipo },
+        { nombre: 'saldoInicial', etiqueta: 'Saldo inicial en pesos', tipo: 'monto', valor: c.saldoInicial,
+          ayuda: 'Lo que había en la cuenta antes de tu primer registro.' },
+      ],
+      alEnviar: (v) => guardar('PUT', `cuentas/${id}`, v, 'Cuenta actualizada.'),
+    });
+  }
+
+  function formularioCategoria(c = null) {
+    abrirFormulario({
+      titulo: c ? 'Editar categoría' : 'Nueva categoría',
+      campos: [{ nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: c?.nombre }],
+      alEnviar: (v) => guardar(c ? 'PUT' : 'POST', c ? `categorias/${c.id}` : 'categorias', v,
+        c ? 'Categoría actualizada.' : 'Categoría creada.'),
+    });
+  }
+
+  return {
+    'nuevo-gasto': () => formularioMovimiento('gasto'),
+    'nuevo-ingreso': () => formularioMovimiento('ingreso'),
+    'nueva-transferencia': () => formularioMovimiento('transferencia'),
+    'editar-movimiento': (id) => {
+      const m = buscar('movimientos', id);
+      formularioMovimiento(m.tipo, m);
+    },
+    'borrar-movimiento': (id) => {
+      const m = buscar('movimientos', id);
+      confirmar(m.tipo === 'transferencia' ? '¿Borrar esta transferencia?' : `¿Borrar este ${m.tipo}?`,
+        `${pesos(m.monto)} del ${fecha(m.fecha)}${m.descripcion ? ` (${m.descripcion})` : ''}. Los saldos se recalcularán.`,
+        () => guardar('DELETE', `movimientos/${id}`, null, 'Registro borrado.'));
+    },
+    'nueva-suscripcion': () => formularioSuscripcion(),
+    'editar-suscripcion': (id) => formularioSuscripcion(buscar('suscripciones', id)),
+    'borrar-suscripcion': (id) => confirmar('¿Borrar esta suscripción?', buscar('suscripciones', id).nombre,
+      () => guardar('DELETE', `suscripciones/${id}`, null, 'Suscripción borrada.')),
+    'pagar-suscripcion': pagarSuscripcion,
+    'editar-cuenta': formularioCuenta,
+    'editar-salario': () => abrirFormulario({
+      titulo: 'Salario base',
+      campos: [{ nombre: 'salario', etiqueta: 'Salario en pesos', tipo: 'monto', valor: contexto.estado.valoresBase.salario,
+        ayuda: 'Se sugiere al registrar el salario; no crea ingresos por sí solo.' }],
+      alEnviar: (v) => guardar('PUT', 'valores-base', v, 'Salario base actualizado.'),
+    }),
+    'nueva-categoria': () => formularioCategoria(),
+    'editar-categoria': (id) => formularioCategoria(buscar('categorias', id)),
+    'borrar-categoria': (id) => confirmar('¿Borrar esta categoría?', buscar('categorias', id).nombre,
+      () => guardar('DELETE', `categorias/${id}`, null, 'Categoría borrada.')),
+  };
+}

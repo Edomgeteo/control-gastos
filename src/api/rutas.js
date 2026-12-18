@@ -1,0 +1,127 @@
+// API local: conecta las peticiones con los modelos y la lógica financiera.
+import { PERIODICIDADES, TIPOS_CUENTA, TIPOS_INGRESO } from '../configuracion/opciones.js';
+import { esMesValido, hoyLocal } from '../finanzas/fechas.js';
+import { informeMensual } from '../finanzas/informe.js';
+import { saldoCuenta } from '../finanzas/saldos.js';
+import { simular } from '../finanzas/simulador.js';
+import { construirCategoria, construirCuenta, construirValoresBase } from '../modelos/ajustes.js';
+import { ErrorConflicto, ErrorNoEncontrado, ErrorValidacion } from '../modelos/errores.js';
+import { construirMovimiento } from '../modelos/movimiento.js';
+import { construirSuscripcion, pagarSuscripcion, revertirPago } from '../modelos/suscripcion.js';
+import { Validador } from '../modelos/validador.js';
+
+function buscar(lista, id, que) {
+  const indice = lista.findIndex((e) => e.id === id);
+  if (indice < 0) throw new ErrorNoEncontrado(que);
+  return indice;
+}
+
+/** Crea el despachador de la API. `hoy` se puede sustituir en las pruebas. */
+export function crearApi(almacen, hoy = hoyLocal) {
+  const rutas = {
+    'GET estado': () => ({
+      ...almacen.datos,
+      cuentas: almacen.datos.cuentas.map((c) => ({ ...c, saldo: saldoCuenta(almacen.datos, c) })),
+      hoy: hoy(),
+      opciones: { tiposCuenta: TIPOS_CUENTA, tiposIngreso: TIPOS_INGRESO, periodicidades: PERIODICIDADES },
+    }),
+
+    // --- Movimientos ---
+    'POST movimientos': ({ cuerpo }) => almacen.modificar((d) => {
+      const nuevo = construirMovimiento(cuerpo, d, hoy());
+      d.movimientos.push(nuevo);
+      return nuevo;
+    }),
+    'PUT movimientos/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.movimientos, id, 'el registro');
+      return (d.movimientos[i] = construirMovimiento(cuerpo, d, hoy(), d.movimientos[i]));
+    }),
+    'DELETE movimientos/:id': ({ id }) => almacen.modificar((d) => {
+      const [borrado] = d.movimientos.splice(buscar(d.movimientos, id, 'el registro'), 1);
+      const suscripcion = d.suscripciones.find((s) => s.id === borrado.suscripcionId);
+      if (suscripcion) revertirPago(suscripcion, borrado);
+      return borrado;
+    }),
+
+    // --- Suscripciones ---
+    'POST suscripciones': ({ cuerpo }) => almacen.modificar((d) => {
+      const nueva = construirSuscripcion(cuerpo, d);
+      d.suscripciones.push(nueva);
+      return nueva;
+    }),
+    'PUT suscripciones/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.suscripciones, id, 'la suscripción');
+      return (d.suscripciones[i] = construirSuscripcion(cuerpo, d, d.suscripciones[i]));
+    }),
+    'DELETE suscripciones/:id': ({ id }) => almacen.modificar((d) => {
+      const i = buscar(d.suscripciones, id, 'la suscripción');
+      if (d.movimientos.some((m) => m.suscripcionId === id)) {
+        throw new ErrorConflicto('Esta suscripción ya tiene pagos registrados. Edítala y desactívala para conservar el historial.');
+      }
+      return d.suscripciones.splice(i, 1)[0];
+    }),
+    'POST suscripciones/:id/pagar': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const suscripcion = d.suscripciones[buscar(d.suscripciones, id, 'la suscripción')];
+      const gasto = pagarSuscripcion(suscripcion, cuerpo, hoy());
+      d.movimientos.push(gasto);
+      return gasto;
+    }),
+
+    // --- Configuración ---
+    'PUT cuentas/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.cuentas, id, 'la cuenta');
+      return (d.cuentas[i] = construirCuenta(cuerpo, d, d.cuentas[i]));
+    }),
+    'PUT valores-base': ({ cuerpo }) => almacen.modificar((d) => (d.valoresBase = construirValoresBase(cuerpo))),
+    'POST categorias': ({ cuerpo }) => almacen.modificar((d) => {
+      const nueva = construirCategoria(cuerpo, d);
+      d.categorias.push(nueva);
+      return nueva;
+    }),
+    'PUT categorias/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.categorias, id, 'la categoría');
+      return (d.categorias[i] = construirCategoria(cuerpo, d, d.categorias[i]));
+    }),
+    'DELETE categorias/:id': ({ id }) => almacen.modificar((d) => {
+      const i = buscar(d.categorias, id, 'la categoría');
+      if ([...d.movimientos, ...d.suscripciones].some((e) => e.categoriaId === id)) {
+        throw new ErrorConflicto('Esta categoría está en uso. Cambia primero sus gastos o suscripciones a otra categoría.');
+      }
+      return d.categorias.splice(i, 1)[0];
+    }),
+
+    // --- Simulador e informe (solo lectura) ---
+    'POST simulador': ({ cuerpo }) => {
+      const dias = cuerpo?.dias;
+      if (!Number.isInteger(dias) || dias < 1 || dias > 90) {
+        throw new ErrorValidacion({ dias: 'El plazo debe estar entre 1 y 90 días.' });
+      }
+      const extras = (Array.isArray(cuerpo.extras) ? cuerpo.extras : []).map((extra) => {
+        const v = new Validador(extra);
+        const pago = {
+          nombre: v.texto('nombre', { maximo: 60 }),
+          monto: v.monto('monto'),
+          fecha: v.fecha('fecha'),
+          cuentaId: v.opcion('cuentaId', almacen.datos.cuentas.map((c) => c.id)),
+          esencial: v.booleano('esencial'),
+        };
+        v.terminar();
+        return pago;
+      });
+      return simular(almacen.datos, { dias, extras, hoy: hoy() });
+    },
+    'GET informe/:id': ({ id }) => {
+      if (!esMesValido(id)) throw new ErrorValidacion({ mes: 'El mes no es válido.' });
+      return informeMensual(almacen.datos, id);
+    },
+  };
+
+  /** Resuelve "recurso/:id/accion" y ejecuta la ruta correspondiente. */
+  return function despachar(metodo, ruta, cuerpo) {
+    const [recurso, id, ...resto] = ruta.split('/').filter(Boolean);
+    const clave = [recurso, ...(id ? [':id'] : []), ...resto].join('/');
+    const manejador = rutas[`${metodo} ${clave}`];
+    if (!manejador) throw new ErrorNoEncontrado('la ruta solicitada');
+    return manejador({ id, cuerpo });
+  };
+}

@@ -1,0 +1,14 @@
+{
+  "name": "control-gastos",
+  "version": "1.0.0",
+  "description": "Control financiero personal, local y sin dependencias externas",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "celular": "node server.js --celular",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
