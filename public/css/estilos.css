@@ -132,6 +132,7 @@ button { font: inherit; cursor: pointer; }
 .lista li:first-child { border-top: 0; padding-top: 0; }
 .lista li:last-child { padding-bottom: 0; }
 .lista .detalle { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.lista .barra { max-width: 320px; margin: 6px 0; }
 .monto { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; text-align: right; }
 
 /* Tablas */

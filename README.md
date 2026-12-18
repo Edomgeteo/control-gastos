@@ -1,6 +1,6 @@
 # Control de gastos
 
-Aplicación web local para llevar tus finanzas personales: salario en la cuenta de ahorros, oficios varios en Nequi, gastos diarios, suscripciones, transferencias, simulador de pagos e informe mensual.
+Aplicación web local para llevar tus finanzas personales: salario en la cuenta de ahorros, oficios varios en Nequi, gastos diarios, suscripciones, deudas por pagar, transferencias, simulador de pagos e informe mensual.
 
 Funciona de dos formas: en tu computador, como se explica aquí, o publicada en internet con Supabase y GitHub Pages, como explica [PUBLICAR.md](PUBLICAR.md). Los datos de una y otra son independientes.
 
@@ -85,8 +85,9 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 | Archivo JSON en la versión local | Es suficiente para una persona, y es fácil de copiar y revisar. |
 | Pesos enteros, sin centavos | Las sumas son exactas. |
 | Tres cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros, Nequi y efectivo. «Retirar» guarda una transferencia hacia efectivo, por eso no cuenta como gasto. |
-| No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones. |
+| No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones o en Deudas por pagar. |
 | Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
+| Anotar una deuda no cambia los saldos; cada abono es un gasto | El dinero solo sale de la cuenta cuando pagas. Si ya registraste esa compra como gasto, no la anotes también como deuda: contaría dos veces. |
 | Una suscripción con pagos no se borra, se desactiva; una categoría en uso tampoco se borra | Así los informes anteriores no cambian. |
 | El acceso desde la red es opcional (`--celular`) | Sin esa opción, nadie más en la red puede conectarse. |
 
@@ -95,7 +96,7 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 ```
 server.js                    Servidor local
 src/configuracion/           Opciones, datos iniciales y configuración del servidor
-src/modelos/                 Movimientos, suscripciones, ajustes y validación
+src/modelos/                 Movimientos, suscripciones, deudas, ajustes y validación
 src/finanzas/                Fechas, saldos, simulador e informe
 src/nube/                    Guardado en Supabase
 supabase/                    Tabla y reglas de seguridad

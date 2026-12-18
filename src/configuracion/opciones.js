@@ -16,7 +16,7 @@ const EFECTIVO = { id: 'efectivo', nombre: 'Efectivo', tipo: 'efectivo', saldoIn
 /** Contenido del archivo de datos de un usuario nuevo. */
 export function datosIniciales() {
   return {
-    version: 2,
+    version: 3,
     valoresBase: { salario: 0 },
     cuentas: [
       { id: 'ahorros', nombre: 'Cuenta de ahorros', tipo: 'ahorros', saldoInicial: 0 },
@@ -35,6 +35,7 @@ export function datosIniciales() {
     ].map(([id, nombre]) => ({ id, nombre })),
     movimientos: [],
     suscripciones: [],
+    deudas: [],
   };
 }
 
@@ -45,6 +46,11 @@ export function actualizarDatos(datos) {
     const ocupado = datos.cuentas.some((c) => c.nombre.toLowerCase() === 'efectivo');
     datos.cuentas.push({ ...EFECTIVO, nombre: ocupado ? 'Dinero en efectivo' : EFECTIVO.nombre });
     datos.version = 2;
+  }
+  if (datos.version === 2) {
+    // La versión 3 agrega las deudas por pagar.
+    datos.deudas = [];
+    datos.version = 3;
   }
   return datos;
 }

@@ -5,6 +5,7 @@ import { informeMensual } from '../finanzas/informe.js';
 import { saldoCuenta } from '../finanzas/saldos.js';
 import { simular } from '../finanzas/simulador.js';
 import { construirCategoria, construirCuenta, construirValoresBase } from '../modelos/ajustes.js';
+import { abonado, abonarDeuda, construirDeuda } from '../modelos/deuda.js';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorValidacion } from '../modelos/errores.js';
 import { construirMovimiento } from '../modelos/movimiento.js';
 import { construirSuscripcion, pagarSuscripcion, revertirPago } from '../modelos/suscripcion.js';
@@ -22,6 +23,10 @@ export function crearApi(almacen, hoy = hoyLocal) {
     'GET estado': () => ({
       ...almacen.datos,
       cuentas: almacen.datos.cuentas.map((c) => ({ ...c, saldo: saldoCuenta(almacen.datos, c) })),
+      deudas: almacen.datos.deudas.map((d) => {
+        const pagado = abonado(almacen.datos, d.id);
+        return { ...d, abonado: pagado, pendiente: d.monto - pagado };
+      }),
       hoy: hoy(),
       opciones: { tiposCuenta: TIPOS_CUENTA, tiposIngreso: TIPOS_INGRESO, periodicidades: PERIODICIDADES },
     }),
@@ -67,6 +72,29 @@ export function crearApi(almacen, hoy = hoyLocal) {
       return gasto;
     }),
 
+    // --- Deudas por pagar ---
+    'POST deudas': ({ cuerpo }) => almacen.modificar((d) => {
+      const nueva = construirDeuda(cuerpo, d);
+      d.deudas.push(nueva);
+      return nueva;
+    }),
+    'PUT deudas/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.deudas, id, 'la deuda');
+      return (d.deudas[i] = construirDeuda(cuerpo, d, d.deudas[i]));
+    }),
+    'DELETE deudas/:id': ({ id }) => almacen.modificar((d) => {
+      const i = buscar(d.deudas, id, 'la deuda');
+      if (d.movimientos.some((m) => m.deudaId === id)) {
+        throw new ErrorConflicto('Esta deuda ya tiene abonos. Para borrarla, borra primero sus abonos en Registros.');
+      }
+      return d.deudas.splice(i, 1)[0];
+    }),
+    'POST deudas/:id/abonar': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const abono = abonarDeuda(d.deudas[buscar(d.deudas, id, 'la deuda')], cuerpo, d, hoy());
+      d.movimientos.push(abono);
+      return abono;
+    }),
+
     // --- Configuración ---
     'PUT cuentas/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
       const i = buscar(d.cuentas, id, 'la cuenta');
@@ -84,8 +112,8 @@ export function crearApi(almacen, hoy = hoyLocal) {
     }),
     'DELETE categorias/:id': ({ id }) => almacen.modificar((d) => {
       const i = buscar(d.categorias, id, 'la categoría');
-      if ([...d.movimientos, ...d.suscripciones].some((e) => e.categoriaId === id)) {
-        throw new ErrorConflicto('Esta categoría está en uso. Cambia primero sus gastos o suscripciones a otra categoría.');
+      if ([...d.movimientos, ...d.suscripciones, ...d.deudas].some((e) => e.categoriaId === id)) {
+        throw new ErrorConflicto('Esta categoría está en uso. Cambia primero sus gastos, suscripciones o deudas a otra categoría.');
       }
       return d.categorias.splice(i, 1)[0];
     }),

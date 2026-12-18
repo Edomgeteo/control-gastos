@@ -7,6 +7,7 @@ import { avisar } from './componentes.js';
 import { esc } from './formato.js';
 import * as configuracion from './vistas/configuracion.js';
 import * as cuentas from './vistas/cuentas.js';
+import * as deudas from './vistas/deudas.js';
 import * as informe from './vistas/informe.js';
 import * as panel from './vistas/panel.js';
 import * as registros from './vistas/registros.js';
@@ -18,6 +19,7 @@ const VISTAS = {
   panel: ['Inicio', panel, '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
   registros: ['Registros', registros, '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'],
   suscripciones: ['Suscripciones', suscripciones, '<path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/>'],
+  deudas: ['Deudas por pagar', deudas, '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
   simulador: ['Simulador', simulador, '<path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'],
   informe: ['Informe mensual', informe, '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'],
   cuentas: ['Saldos y cuentas', cuentas, '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01"/>'],

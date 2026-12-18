@@ -135,6 +135,39 @@ export function crearAcciones(contexto) {
     });
   }
 
+  // --- Deudas por pagar ---
+  function formularioDeuda(d = null) {
+    const { estado } = contexto;
+    abrirFormulario({
+      titulo: d ? 'Editar deuda' : 'Nueva deuda',
+      campos: [
+        { nombre: 'acreedor', etiqueta: 'A quién le debes', tipo: 'text', valor: d?.acreedor },
+        { nombre: 'monto', etiqueta: 'Total de la deuda en pesos', tipo: 'monto', valor: d?.monto },
+        { nombre: 'fechaLimite', etiqueta: 'Fecha límite (opcional)', tipo: 'date', valor: d?.fechaLimite },
+        { nombre: 'categoriaId', etiqueta: 'Categoría de los abonos', tipo: 'lista', opciones: pares(estado.categorias), valor: d?.categoriaId ?? 'otros' },
+        { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', tipo: 'text', valor: d?.descripcion },
+      ],
+      alEnviar: (v) => guardar(d ? 'PUT' : 'POST', d ? `deudas/${d.id}` : 'deudas', v,
+        d ? 'Deuda actualizada.' : 'Deuda guardada.'),
+    });
+  }
+
+  function abonarDeuda(id) {
+    const d = buscar('deudas', id);
+    const { estado } = contexto;
+    abrirFormulario({
+      titulo: `Abonar a ${d.acreedor}`,
+      texto: `Faltan ${pesos(d.pendiente)} por pagar.`,
+      boton: 'Registrar abono',
+      campos: [
+        { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
+        { nombre: 'cuentaId', etiqueta: 'Cuenta de origen', tipo: 'lista', opciones: pares(nequiPrimero(estado.cuentas)) },
+        ...camposMomento(estado.hoy),
+      ],
+      alEnviar: (v) => guardar('POST', `deudas/${id}/abonar`, v, 'Abono registrado como gasto.'),
+    });
+  }
+
   // --- Configuración ---
   function formularioCuenta(id) {
     const c = buscar('cuentas', id);
@@ -180,6 +213,11 @@ export function crearAcciones(contexto) {
     'borrar-suscripcion': (id) => confirmar('¿Borrar esta suscripción?', buscar('suscripciones', id).nombre,
       () => guardar('DELETE', `suscripciones/${id}`, null, 'Suscripción borrada.')),
     'pagar-suscripcion': pagarSuscripcion,
+    'nueva-deuda': () => formularioDeuda(),
+    'editar-deuda': (id) => formularioDeuda(buscar('deudas', id)),
+    'borrar-deuda': (id) => confirmar('¿Borrar esta deuda?', buscar('deudas', id).acreedor,
+      () => guardar('DELETE', `deudas/${id}`, null, 'Deuda borrada.')),
+    'abonar-deuda': abonarDeuda,
     'editar-cuenta': formularioCuenta,
     'editar-salario': () => abrirFormulario({
       titulo: 'Salario base',
