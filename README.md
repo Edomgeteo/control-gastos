@@ -36,10 +36,10 @@ El laptop guarda los datos y el celular entra por el mismo Wi-Fi, así que ambos
 ## Primeros pasos
 
 1. Crea tu usuario y contraseña. Las secciones y **Cerrar sesión** están en el botón de tres líneas, arriba a la derecha.
-2. En **Configuración > Cuentas**, escribe el saldo inicial: lo que había en cada cuenta **antes** del primer movimiento que vas a registrar.
+2. En **Saldos y cuentas**, escribe el saldo inicial: lo que había en cada cuenta **antes** del primer movimiento que vas a registrar.
 3. En **Configuración > Valores base**, escribe tu salario y ajusta las categorías.
 4. Agrega tus **Suscripciones**. También sirven para otros pagos que se repiten, como el arriendo. Marca como esenciales los que no puedes dejar de pagar.
-5. Registra ingresos, gastos y transferencias desde el **Panel principal** o **Registros**.
+5. Registra ingresos, gastos y transferencias desde **Inicio** o **Registros**.
 
 ## Dónde están los datos
 
@@ -63,7 +63,7 @@ Cada usuario tiene su propio archivo en `datos/usuarios/`, y `datos/usuarios.jso
 1. Considera los cobros vencidos y los que caen dentro del plazo elegido (7, 15, 30 o 60 días), más los pagos de prueba que agregues.
 2. Solo usa el dinero que ya está en tus cuentas. No cuenta ingresos futuros.
 3. Ordena así: primero los esenciales, luego los de fecha más próxima y, si coinciden, los de menor monto. Asigna el dinero uno por uno en ese orden.
-4. Cada pago usa el saldo de su cuenta. Si no alcanza, revisa si la otra cuenta puede cubrir lo que falta e indica cuánto transferir.
+4. Cada pago usa el saldo de su cuenta. Si no alcanza, revisa si las otras cuentas pueden cubrir lo que falta e indica cuánto pasar de cada una.
 5. Si un pago esencial no se puede cubrir, aplaza todos los no esenciales para reservar dinero.
 6. Aplaza todo pago que dejaría la cuenta en negativo.
 
@@ -84,7 +84,7 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 | En la nube, una fila por usuario con número de versión | Reutiliza los mismos cálculos, y un cambio hecho en el celular no pisa otro del laptop. |
 | Archivo JSON en la versión local | Es suficiente para una persona, y es fácil de copiar y revisar. |
 | Pesos enteros, sin centavos | Las sumas son exactas. |
-| Dos cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros y Nequi. |
+| Tres cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros, Nequi y efectivo. Un retiro de cajero se registra como transferencia. |
 | No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones. |
 | Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
 | Una suscripción con pagos no se borra, se desactiva; una categoría en uso tampoco se borra | Así los informes anteriores no cambian. |

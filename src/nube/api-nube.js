@@ -1,7 +1,7 @@
 // API en el navegador con los datos en Supabase. Usa las mismas rutas, modelos
 // y cálculos que la versión local; solo cambia dónde se guardan los datos.
 import { crearApi } from '../api/rutas.js';
-import { datosIniciales } from '../configuracion/opciones.js';
+import { actualizarDatos, datosIniciales } from '../configuracion/opciones.js';
 
 const TABLA = 'datos_usuario';
 const INTENTOS = 4;
@@ -18,7 +18,7 @@ export function crearApiNube(cliente, usuarioId, hoy) {
     const { data, error } = await cliente.from(TABLA).select('datos, version')
       .eq('usuario_id', usuarioId).maybeSingle();
     if (error) throw traducir(error, 'No se pudieron cargar tus datos.');
-    fila = data ?? { datos: datosIniciales(), version: 0 };
+    fila = data ? { ...data, datos: actualizarDatos(data.datos) } : { datos: datosIniciales(), version: 0 };
   }
 
   /** Guarda solo si nadie cambió los datos entretanto. Devuelve false si hubo un cambio. */

@@ -1,7 +1,7 @@
 // Persistencia en un archivo JSON local.
 import fs from 'node:fs';
 import path from 'node:path';
-import { datosIniciales } from '../configuracion/opciones.js';
+import { actualizarDatos, datosIniciales } from '../configuracion/opciones.js';
 
 export class Almacen {
   /** `inicial` da el contenido de un archivo nuevo y las secciones que debe tener. */
@@ -20,7 +20,7 @@ export class Almacen {
           throw new Error(`falta la sección "${seccion}"`);
         }
       }
-      return datos;
+      return this.inicial === datosIniciales ? actualizarDatos(datos) : datos;
     } catch (error) {
       // No se arranca con datos vacíos: se perdería el archivo al guardar.
       throw Object.assign(new Error(

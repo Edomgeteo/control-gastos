@@ -1,4 +1,4 @@
-// Panel principal: saldos, mes en curso, próximos cobros y últimos registros.
+// Inicio: saldos, mes en curso, próximos cobros y últimos registros.
 import { pedir } from '../api.js';
 import { botonesRegistro, cuentaMovimiento, detalleMovimiento, montoMovimiento, ordenar } from '../componentes.js';
 import { esc, fecha, mes, pesos } from '../formato.js';
@@ -20,15 +20,12 @@ export async function dibujar(estado) {
   const cobros = estado.suscripciones.filter((s) => s.activa)
     .sort((a, b) => a.proximoCobro.localeCompare(b.proximoCobro)).slice(0, 5);
   const ultimos = ordenar(estado.movimientos).slice(0, 5);
-  const sinConfigurar = !estado.movimientos.length && estado.cuentas.every((c) => !c.saldoInicial);
   const negativas = estado.cuentas.filter((c) => c.saldo < 0);
 
   return `
-  <div class="encabezado"><div><h1>Panel principal</h1><p class="suave">Hoy, ${fecha(estado.hoy)}</p></div>${botonesRegistro}</div>
-  ${sinConfigurar ? `<section class="tarjeta"><h2>Empieza por tus saldos</h2>
-    <p class="suave">Escribe en <a href="#configuracion">Configuración</a> cuánto hay en cada cuenta. Después registra tus ingresos y gastos.</p></section>` : ''}
+  <div class="encabezado"><div><h1>Inicio</h1><p class="suave">Hoy, ${fecha(estado.hoy)}</p></div>${botonesRegistro}</div>
   ${negativas.length ? `<section class="tarjeta"><p><strong class="negativo">Saldo negativo en ${esc(negativas.map((c) => c.nombre).join(' y '))}.</strong>
-    Revisa si falta registrar un ingreso, una transferencia o el saldo inicial.</p></section>` : ''}
+    Revisa si falta registrar un ingreso, una transferencia o el <a href="#cuentas">saldo inicial</a>.</p></section>` : ''}
   <section class="saldos" aria-label="Saldos">
     <div><p class="suave">Saldo total</p><p class="cifra ${color(total)}">${pesos(total)}</p></div>
     ${estado.cuentas.map((c) => `<div><p class="suave">${esc(c.nombre)}</p><p class="cifra ${color(c.saldo)}">${pesos(c.saldo)}</p></div>`).join('')}

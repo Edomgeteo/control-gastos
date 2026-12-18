@@ -44,6 +44,19 @@ test('guarda, separa usuarios y otro equipo ve los cambios', async () => {
   assert.equal((await luis('GET', 'estado')).movimientos.length, 0);
 });
 
+test('agrega Efectivo a quien ya tenía datos en la nube', async () => {
+  const { abrir, t } = tablaSimulada();
+  await abrir()('POST', 'movimientos', gasto('2026-03-01', 500));
+  const { datos } = t.filas.get('ana');
+  datos.version = 1;
+  datos.cuentas.pop();
+  const api = abrir();
+  assert.equal((await api('GET', 'estado')).cuentas.length, 3);
+  await api('POST', 'movimientos', { tipo: 'transferencia', fecha: '2026-03-02', monto: 50, cuentaId: 'ahorros', cuentaDestinoId: 'efectivo' });
+  assert.equal(t.filas.get('ana').datos.cuentas.length, 3);
+  assert.equal((await abrir()('GET', 'estado')).cuentas[2].saldo, 50);
+});
+
 test('cambios simultáneos desde dos equipos no se pierden', async () => {
   const { abrir, t } = tablaSimulada();
   const [laptop, celular] = [abrir(), abrir()];

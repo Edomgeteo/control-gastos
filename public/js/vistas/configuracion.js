@@ -1,17 +1,8 @@
-// Configuración: cuentas, valores base y revisión de todos los registros.
+// Configuración: valores base y revisión de todos los registros.
 import { tablaMovimientos, tablaSuscripciones } from '../componentes.js';
 import { esc, pesos } from '../formato.js';
 
-let pestana = 'cuentas';
-
-function cuentas(estado) {
-  return `<section class="tarjeta"><div class="tabla"><table><thead><tr><th>Nombre</th><th>Tipo</th><th class="num">Saldo inicial</th>
-    <th class="num">Saldo actual</th><th aria-label="Acciones"></th></tr></thead>
-    <tbody>${estado.cuentas.map((c) => `<tr><td>${esc(c.nombre)}</td><td>${estado.opciones.tiposCuenta[c.tipo]}</td>
-      <td class="num">${pesos(c.saldoInicial)}</td><td class="num">${pesos(c.saldo)}</td>
-      <td><div class="fila"><button class="boton chico" data-accion="editar-cuenta" data-id="${c.id}">Editar</button></div></td></tr>`).join('')}</tbody></table></div>
-    <p class="suave pequeno nota">Al registrar un ingreso, el salario se sugiere en la cuenta de ahorros y los oficios varios, en la billetera digital.</p></section>`;
-}
+let pestana = 'valores';
 
 function valores(estado) {
   return `<section class="tarjeta"><header><div><h2>Salario base</h2><p class="suave">Se sugiere al registrar el salario.</p></div>
@@ -29,13 +20,12 @@ function registros(estado) {
 }
 
 const PESTANAS = {
-  cuentas: ['Cuentas', cuentas],
   valores: ['Valores base', valores],
   registros: ['Todos los registros', registros],
 };
 
 export const dibujar = (estado) => `
-  <div class="encabezado"><div><h1>Configuración</h1><p class="suave">Cuentas, valores base y revisión de todos los registros.</p></div></div>
+  <div class="encabezado"><div><h1>Configuración</h1><p class="suave">Valores base y revisión de todos los registros.</p></div></div>
   <div class="pestanas" role="group" aria-label="Apartados">${Object.entries(PESTANAS).map(([clave, [texto]]) =>
     `<button data-pestana="${clave}" aria-pressed="${clave === pestana}">${texto}</button>`).join('')}</div>
   ${PESTANAS[pestana][1](estado)}`;

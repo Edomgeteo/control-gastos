@@ -32,9 +32,22 @@ test('entre pagos iguales va primero la fecha y luego el menor monto', (t) => {
 test('sugiere la transferencia exacta cuando la otra cuenta alcanza', (t) => {
   const { r, saldo } = simulacion(t, [50, 100], [{ nombre: 'Luz', monto: 80, esencial: true }]);
   assert.equal(r.pagos[0].estado, 'transferir');
-  assert.deepEqual(r.pagos[0].transferencia, { monto: 30, cuentaId: 'nequi', cuentaDestinoId: 'ahorros' });
-  assert.deepEqual(r.cuentas.map((c) => c.restante), [0, 70]);
+  assert.deepEqual(r.pagos[0].transferencias, [{ monto: 30, cuentaId: 'nequi', cuentaDestinoId: 'ahorros' }]);
+  assert.deepEqual(r.cuentas.map((c) => c.restante), [0, 70, 0]);
   assert.equal(saldo('nequi'), 100); // simular no modifica nada
+});
+
+test('reúne dinero de varias cuentas, incluido el efectivo, si una sola no alcanza', (t) => {
+  const { api } = preparar(t);
+  const saldos = { ahorros: 10, nequi: 40, efectivo: 60 };
+  for (const [id, saldoInicial] of Object.entries(saldos)) {
+    api('PUT', `cuentas/${id}`, { nombre: id, tipo: 'ahorros', saldoInicial });
+  }
+  api('POST', 'suscripciones', suscripcion({ nombre: 'Luz', monto: 100 }));
+  const r = api('POST', 'simulador', { dias: 30 });
+  assert.equal(r.pagos[0].estado, 'transferir');
+  assert.deepEqual(r.pagos[0].transferencias.map((x) => [x.cuentaId, x.monto]), [['efectivo', 60], ['nequi', 30]]);
+  assert.deepEqual(r.cuentas.map((c) => c.restante), [0, 10, 0]);
 });
 
 test('un pago posterior no le quita dinero a uno más urgente', (t) => {

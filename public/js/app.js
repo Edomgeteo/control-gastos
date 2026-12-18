@@ -6,6 +6,7 @@ import { SUPABASE_URL } from './configuracion-nube.js';
 import { avisar } from './componentes.js';
 import { esc } from './formato.js';
 import * as configuracion from './vistas/configuracion.js';
+import * as cuentas from './vistas/cuentas.js';
 import * as informe from './vistas/informe.js';
 import * as panel from './vistas/panel.js';
 import * as registros from './vistas/registros.js';
@@ -14,11 +15,12 @@ import * as suscripciones from './vistas/suscripciones.js';
 
 // Cada vista exporta `dibujar(estado)` y, si tiene controles, `conectar(...)`.
 const VISTAS = {
-  panel: ['Panel principal', panel, '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
+  panel: ['Inicio', panel, '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],
   registros: ['Registros', registros, '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'],
   suscripciones: ['Suscripciones', suscripciones, '<path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/>'],
   simulador: ['Simulador', simulador, '<path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'],
   informe: ['Informe mensual', informe, '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'],
+  cuentas: ['Saldos y cuentas', cuentas, '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01"/>'],
   configuracion: ['Configuración', configuracion, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
 };
 
@@ -37,6 +39,8 @@ function dibujarNavegacion() {
   document.getElementById('navegacion').innerHTML = Object.entries(VISTAS).map(([clave, [titulo, , icono]]) =>
     `<a href="#${clave}" ${clave === actual() ? 'aria-current="page"' : ''}>
       <svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg>${titulo}</a>`).join('');
+  // En Inicio no hay a dónde volver.
+  document.getElementById('regresar').hidden = actual() === 'panel';
 }
 
 async function dibujar() {
@@ -68,8 +72,26 @@ document.addEventListener('click', (evento) => {
   if (boton) acciones[boton.dataset.accion](boton.dataset.id);
 });
 
+// Cada pantalla abierta ocupa un lugar en el historial, así que también sirven
+// los botones y gestos de regreso del celular y del navegador. El número guardado
+// indica si hay una pantalla anterior dentro de la aplicación.
+let posicion = history.state?.posicion ?? 0;
+function anotarPosicion() {
+  posicion = history.state?.posicion ?? posicion + 1;
+  history.replaceState({ posicion }, '');
+}
+
+document.getElementById('regresar').addEventListener('click', () => {
+  if (posicion > 0) history.back();
+  else location.hash = 'panel';
+});
+
 window.addEventListener('hashchange', async () => {
   if (!contexto.usuario) return;
+  anotarPosicion();
+  // Al regresar con una ventana abierta, no debe quedar encima de otra pantalla.
+  document.getElementById('dialogo').close();
+  if (menu.matches(':popover-open')) menu.hidePopover();
   window.scrollTo(0, 0);
   await abrirVista();
   vista.focus({ preventScroll: true });
@@ -93,7 +115,8 @@ document.getElementById('cerrar-sesion').addEventListener('click', async () => {
 async function iniciar(usuario) {
   contexto.usuario = usuario;
   usarUsuario(usuario.id);
-  document.getElementById('usuario').textContent = usuario.nombre;
+  history.replaceState({ posicion }, '');
+  document.querySelectorAll('[data-usuario]').forEach((e) => { e.textContent = usuario.nombre; });
   document.getElementById('controles').hidden = false;
   await abrirVista();
 }

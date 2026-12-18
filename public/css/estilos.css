@@ -41,17 +41,18 @@ main:focus { outline: none; }
   background: var(--lateral); border-bottom: 1px solid var(--borde);
 }
 .marca { display: flex; align-items: center; gap: 10px; color: var(--texto); font-weight: 650; text-decoration: none; white-space: nowrap; }
-.controles { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.controles { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; }
 #usuario { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.boton-menu { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }
-.boton-menu:hover { background: var(--superficie-alta); }
-.boton-menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.boton-barra { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto); }
+.boton-barra:hover { background: var(--superficie-alta); }
+.boton-barra svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #menu {
   position: fixed; inset: 72px 24px auto auto; width: 250px; margin: 0; padding: 10px;
   max-height: calc(100dvh - 88px); overflow: auto;
   border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); color: var(--texto);
   box-shadow: 0 16px 40px #000a;
 }
+.usuario-menu { display: none; padding: 6px 12px 10px; overflow-wrap: anywhere; }
 #menu .boton { width: 100%; margin-top: 10px; }
 
 /* Pantalla de acceso */
@@ -100,7 +101,7 @@ button { font: inherit; cursor: pointer; }
 .boton:disabled { opacity: .55; cursor: wait; }
 
 /* Saldos del panel */
-.saldos { display: grid; grid-template-columns: 1.3fr 1fr 1fr; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
+.saldos { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
 .saldos > div { padding: 22px; min-width: 0; }
 .saldos > div + div { border-left: 1px solid var(--borde); }
 .saldos > div:first-child { background: var(--superficie-alta); }
@@ -174,13 +175,15 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
   .superior { padding: 0 16px; }
   #menu { right: 16px; }
   main { padding: 22px 16px 60px; }
-  .saldos { grid-template-columns: 1fr 1fr; }
-  .saldos > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--borde); }
-  .saldos > div:nth-child(2) { border-left: 0; }
-  .saldos > div { padding: 16px; }
+  /* Una cuenta por renglón: los montos grandes caben completos. */
+  .saldos { grid-template-columns: 1fr; }
+  .saldos > div { padding: 14px 16px; }
+  .saldos > div + div { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 0; border-top: 1px solid var(--borde); }
   .cifra { font-size: 1.2rem; }
 }
 @media (max-width: 520px) {
+  #usuario { display: none; } /* pasa al menú */
+  .usuario-menu { display: block; }
   .lista li.con-accion { flex-wrap: wrap; }
   .lista li.con-accion .detalle { flex-basis: 100%; }
 }

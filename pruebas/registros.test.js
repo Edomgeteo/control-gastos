@@ -49,6 +49,20 @@ test('los datos persisten al reabrir y un archivo dañado no se sobrescribe', (t
   assert.equal(fs.readFileSync(archivo, 'utf8'), '{dañado');
 });
 
+test('agrega Efectivo a los datos guardados antes, sin alterar lo demás', (t) => {
+  const { api, archivo } = preparar(t);
+  api('POST', 'movimientos', gasto('2026-03-01', 100));
+  const viejo = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+  viejo.version = 1;
+  viejo.cuentas.pop();
+  fs.writeFileSync(archivo, JSON.stringify(viejo));
+  const almacen = new Almacen(archivo);
+  assert.deepEqual(almacen.datos.cuentas.map((c) => c.id), ['ahorros', 'nequi', 'efectivo']);
+  assert.deepEqual(almacen.datos.movimientos, viejo.movimientos);
+  almacen.modificar(() => {});
+  assert.equal(new Almacen(archivo).datos.cuentas.length, 3); // no se repite
+});
+
 test('fechas: años bisiestos y cobros a fin de mes', () => {
   assert.equal(esFechaValida('2028-02-29'), true);
   assert.equal(esFechaValida('2026-02-29'), false);
