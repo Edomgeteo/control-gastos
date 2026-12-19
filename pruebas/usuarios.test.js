@@ -1,6 +1,6 @@
 // Inicio de sesión, separación de datos entre usuarios y herencia de datos previos.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, scryptSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,6 +57,26 @@ test('valida el registro y no guarda la contraseña', (t) => {
   rechaza(datosDe('Luis', 'corta'), 'contrasena');
   rechaza({ ...datosDe('Luis'), confirmacion: 'distinta' }, 'confirmacion');
   assert.ok(!fs.readFileSync(path.join(carpeta, 'usuarios.json'), 'utf8').includes(clave));
+});
+
+test('una huella antigua sigue sirviendo y se refuerza al entrar', (t) => {
+  const { arrancar, carpeta } = preparar(t);
+  const archivo = path.join(carpeta, 'usuarios.json');
+  const sal = 'ab'.repeat(16);
+  const antigua = { id: randomUUID(), nombre: 'Ana', sal, huella: scryptSync(clave, sal, 64).toString('hex') };
+  fs.writeFileSync(archivo, JSON.stringify({ version: 1, usuarios: [antigua] }));
+  const guardado = () => JSON.parse(fs.readFileSync(archivo, 'utf8')).usuarios[0];
+  const entrar = (contrasena) => arrancar()('POST', 'sesion', { nombre: 'Ana', contrasena }, {});
+
+  assert.throws(() => entrar('incorrecta'), { estado: 401 });
+  assert.deepEqual(guardado(), antigua); // un intento fallido no cambia nada
+  assert.equal(entrar(clave).contenido.usuario.id, antigua.id);
+  const nueva = guardado();
+  assert.equal(nueva.costo, 2 ** 17);
+  assert.notEqual(nueva.sal, antigua.sal);
+  assert.equal(entrar(clave).contenido.usuario.id, antigua.id);
+  assert.deepEqual(guardado(), nueva); // ya reforzada, no se vuelve a escribir
+  assert.throws(() => entrar('incorrecta'), { estado: 401 });
 });
 
 test('bloquea 30 segundos tras 5 contraseñas incorrectas', (t) => {

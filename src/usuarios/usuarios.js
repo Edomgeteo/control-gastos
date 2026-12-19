@@ -12,7 +12,15 @@ const INTENTOS = 5;
 const ESPERA_MS = 30_000;
 
 const normalizar = (nombre) => nombre.normalize('NFC').toLowerCase();
-const cifrar = (contrasena, sal) => scryptSync(contrasena.normalize('NFC'), sal, 64);
+// Costo de calcular cada huella (N de scrypt). Si se sube, cada persona pasa al nuevo al entrar.
+const COSTO = 2 ** 17;
+const COSTO_ANTERIOR = 2 ** 14; // huellas guardadas antes de anotar su costo
+const cifrar = (contrasena, sal, N = COSTO) =>
+  scryptSync(contrasena.normalize('NFC'), sal, 64, { N, r: 8, p: 1, maxmem: 256 * N * 8 });
+const crearHuella = (contrasena) => {
+  const sal = randomBytes(16).toString('hex');
+  return { sal, huella: cifrar(contrasena, sal).toString('hex'), costo: COSTO };
+};
 
 export class Usuarios {
   constructor(carpeta, ahora = Date.now) {
@@ -48,9 +56,8 @@ export class Usuarios {
     if (this.#porNombre(nombre)) v.error('nombre', 'Ya existe un usuario con ese nombre.');
     v.terminar();
 
-    const sal = randomBytes(16).toString('hex');
     // Nunca se guarda la contraseña, solo su huella irreversible.
-    const usuario = { id: randomUUID(), nombre, sal, huella: cifrar(contrasena, sal).toString('hex') };
+    const usuario = { id: randomUUID(), nombre, ...crearHuella(contrasena) };
     const anterior = path.join(this.carpeta, 'datos.json');
     const heredar = !this.hayUsuarios && fs.existsSync(anterior);
     if (heredar) {
@@ -75,12 +82,16 @@ export class Usuarios {
       throw new ErrorAcceso('Demasiados intentos. Espera 30 segundos y vuelve a probar.', 429);
     }
     // Se calcula aunque el usuario no exista, para tardar lo mismo.
-    const huella = cifrar(contrasena, usuario?.sal ?? 'sin-usuario');
+    const huella = cifrar(contrasena, usuario?.sal ?? 'sin-usuario', usuario ? usuario.costo ?? COSTO_ANTERIOR : COSTO);
     if (!usuario || !timingSafeEqual(huella, Buffer.from(usuario.huella, 'hex'))) {
       if (usuario) this.#anotarFallo(usuario.id, fallo);
       throw new ErrorAcceso('Usuario o contraseña incorrectos.');
     }
     this.fallos.delete(usuario.id);
+    if (usuario.costo !== COSTO) {
+      const nueva = crearHuella(contrasena);
+      this.almacen.modificar((d) => Object.assign(d.usuarios.find((u) => u.id === usuario.id), nueva));
+    }
     return usuario;
   }
 
