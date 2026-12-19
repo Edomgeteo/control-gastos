@@ -3,8 +3,8 @@ import { EFECTIVO, colorSaldo, esCredito, nombreCuenta } from '../componentes.js
 import { esc, pesos } from '../formato.js';
 
 const botones = (clase, id, borrable = true) => `<div class="fila">
-  <button class="boton chico" data-accion="editar-${clase}" data-id="${id}">Editar</button>
-  ${borrable ? `<button class="boton neutro chico" data-accion="borrar-${clase}" data-id="${id}">Borrar</button>` : ''}</div>`;
+  <button class="boton chico" data-accion="editar-${clase}" data-id="${esc(id)}">Editar</button>
+  ${borrable ? `<button class="boton neutro chico" data-accion="borrar-${clase}" data-id="${esc(id)}">Borrar</button>` : ''}</div>`;
 
 const seccion = (titulo, accion, boton, filas, vacio) => `<section class="tarjeta"><header><h2>${titulo}</h2>
   <button class="boton chico" data-accion="${accion}">${boton}</button></header>

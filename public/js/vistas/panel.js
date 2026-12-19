@@ -11,7 +11,7 @@ function tarjetas(estado) {
   const creditos = cuentas.filter(esCredito).map((c) => `<li class="con-accion"><div class="detalle">${nombreCuenta(cuentas, c.id)} <span class="etiqueta">Crédito</span>
     <p class="suave pequeno">Disponible: ${pesos(c.disponible)} de ${pesos(c.cupo)}</p></div>
     <p class="monto">Debes <span class="${c.debe ? 'negativo' : ''}">${pesos(c.debe)}</span></p>
-    ${c.debe ? `<button class="boton chico" data-accion="pagar-tarjeta" data-id="${c.id}">Pagar</button>` : ''}</li>`);
+    ${c.debe ? `<button class="boton chico" data-accion="pagar-tarjeta" data-id="${esc(c.id)}">Pagar</button>` : ''}</li>`);
   const debitos = tarjetasDebito.map((t) => `<li><div class="detalle">${esc(t.nombre)} <span class="etiqueta">Débito</span>
     <p class="suave pequeno">Usa el saldo de ${nombreCuenta(cuentas, t.cuentaId)}</p></div></li>`);
   const filas = [...creditos, ...debitos];

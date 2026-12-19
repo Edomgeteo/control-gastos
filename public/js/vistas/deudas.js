@@ -13,9 +13,9 @@ const fila = (d, hoy) => {
       <div class="barra" aria-hidden="true"><span style="width:${Math.floor((d.abonado / d.monto) * 100)}%"></span></div>` : ''}
       ${limite}</div>
     <div class="fila">
-      ${d.pendiente > 0 ? `<button class="boton chico" data-accion="abonar-deuda" data-id="${d.id}">Abonar</button>` : ''}
-      <button class="boton neutro chico" data-accion="editar-deuda" data-id="${d.id}">Editar</button>
-      ${d.abonado ? '' : `<button class="boton neutro chico" data-accion="borrar-deuda" data-id="${d.id}">Borrar</button>`}</div></li>`;
+      ${d.pendiente > 0 ? `<button class="boton chico" data-accion="abonar-deuda" data-id="${esc(d.id)}">Abonar</button>` : ''}
+      <button class="boton neutro chico" data-accion="editar-deuda" data-id="${esc(d.id)}">Editar</button>
+      ${d.abonado ? '' : `<button class="boton neutro chico" data-accion="borrar-deuda" data-id="${esc(d.id)}">Borrar</button>`}</div></li>`;
 };
 
 export function dibujar(estado) {

@@ -163,7 +163,9 @@ export function crearApi(almacen, hoy = hoyLocal) {
       if (!Number.isInteger(dias) || dias < 1 || dias > 90) {
         throw new ErrorValidacion({ dias: 'El plazo debe estar entre 1 y 90 días.' });
       }
-      const extras = (Array.isArray(cuerpo.extras) ? cuerpo.extras : []).map((extra) => {
+      const pruebas = Array.isArray(cuerpo.extras) ? cuerpo.extras : [];
+      if (pruebas.length > 50) throw new ErrorValidacion({ nombre: 'Máximo 50 pagos de prueba.' });
+      const extras = pruebas.map((extra) => {
         const v = new Validador(extra);
         const pago = {
           nombre: v.texto('nombre', { maximo: 60 }),

@@ -47,10 +47,21 @@ async function leerCuerpo(req) {
     if (tamano > TAMANO_MAXIMO) throw fallo(413, 'La petición es demasiado grande.');
     partes.push(parte);
   }
+  let cuerpo;
   try {
-    return JSON.parse(Buffer.concat(partes).toString('utf8') || '{}');
+    cuerpo = JSON.parse(Buffer.concat(partes).toString('utf8') || '{}');
   } catch {
     throw fallo(400, 'El contenido enviado no es JSON válido.');
+  }
+  if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) throw fallo(400, 'Se esperaba un objeto JSON.');
+  return cuerpo;
+}
+
+function leerRuta(url) {
+  try {
+    return decodeURIComponent(new URL(url, 'http://localhost').pathname);
+  } catch {
+    throw fallo(400, 'La dirección no es válida.');
   }
 }
 
@@ -82,7 +93,7 @@ const limitador = new Limitador(LIMITES, LIMITE_VENTANA_MS);
 const servidor = http.createServer(async (req, res) => {
   try {
     if (!anfitrionValido(req.headers.host)) throw fallo(403, 'Dirección no permitida.');
-    const ruta = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const ruta = leerRuta(req.url);
     if (!ruta.startsWith('/api/')) return await servirArchivo(res, ruta);
     // Antes de leer el contenido o comprobar contraseñas, que es lo costoso. Se usa la IP de la
     // conexión y no X-Forwarded-For, que cualquiera puede inventar.

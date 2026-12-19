@@ -12,8 +12,8 @@ function valores(estado) {
       <button class="boton chico" data-accion="editar-salario">Editar</button></div></header></section>
     <section class="tarjeta"><header><h2>Categorías de gasto</h2><button class="boton chico" data-accion="nueva-categoria">+ Categoría</button></header>
       <ul class="lista">${estado.categorias.map((c) => `<li><span class="detalle">${esc(c.nombre)}</span><div class="fila">
-        <button class="boton neutro chico" data-accion="editar-categoria" data-id="${c.id}">Editar</button>
-        <button class="boton neutro chico" data-accion="borrar-categoria" data-id="${c.id}">Borrar</button></div></li>`).join('')}</ul></section>`;
+        <button class="boton neutro chico" data-accion="editar-categoria" data-id="${esc(c.id)}">Editar</button>
+        <button class="boton neutro chico" data-accion="borrar-categoria" data-id="${esc(c.id)}">Borrar</button></div></li>`).join('')}</ul></section>`;
 }
 
 function registros(estado) {

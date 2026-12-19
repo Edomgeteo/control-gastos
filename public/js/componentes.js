@@ -43,8 +43,10 @@ export function htmlCampo(c) {
 }
 
 // Separa los miles mientras se escribe y conserva la posición del cursor.
-document.addEventListener('input', ({ target }) => {
+document.addEventListener('input', ({ target, inputType }) => {
   if (!target.matches('[data-monto]')) return;
+  // Al pegar «25000.00», el punto separa centavos y no miles.
+  if (inputType === 'insertFromPaste') target.value = target.value.replace(/\.\d{1,2}\s*$/, '');
   const alFinal = target.value.slice(target.selectionStart).replace(/\D/g, '').length;
   const valor = leerMonto(target.value);
   target.value = valor === null ? '' : miles(Math.min(valor, 999_999_999_999));
@@ -184,8 +186,8 @@ export function tablaMovimientos(movimientos, estado, { editable = true } = {}) 
     <td>${cuentaMovimiento(m, estado)}</td>
     <td class="num">${montoMovimiento(m, estado)}</td>
     ${editable ? `<td><div class="fila">
-      <button class="boton neutro chico" data-accion="editar-movimiento" data-id="${m.id}">Editar</button>
-      <button class="boton neutro chico" data-accion="borrar-movimiento" data-id="${m.id}">Borrar</button></div></td>` : ''}
+      <button class="boton neutro chico" data-accion="editar-movimiento" data-id="${esc(m.id)}">Editar</button>
+      <button class="boton neutro chico" data-accion="borrar-movimiento" data-id="${esc(m.id)}">Borrar</button></div></td>` : ''}
   </tr>`).join('');
   return `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Detalle</th>
     <th>Cuenta</th><th class="num">Monto</th>${editable ? '<th aria-label="Acciones"></th>' : ''}</tr></thead>
@@ -208,9 +210,9 @@ export function tablaSuscripciones(estado) {
     <td>${nombreCuenta(estado.cuentas, s.cuentaId)}</td>
     <td class="num">${pesos(s.monto)}</td>
     <td><div class="fila">
-      ${s.activa ? `<button class="boton chico" data-accion="pagar-suscripcion" data-id="${s.id}">Registrar pago</button>` : ''}
-      <button class="boton neutro chico" data-accion="editar-suscripcion" data-id="${s.id}">Editar</button>
-      <button class="boton neutro chico" data-accion="borrar-suscripcion" data-id="${s.id}">Borrar</button></div></td>
+      ${s.activa ? `<button class="boton chico" data-accion="pagar-suscripcion" data-id="${esc(s.id)}">Registrar pago</button>` : ''}
+      <button class="boton neutro chico" data-accion="editar-suscripcion" data-id="${esc(s.id)}">Editar</button>
+      <button class="boton neutro chico" data-accion="borrar-suscripcion" data-id="${esc(s.id)}">Borrar</button></div></td>
   </tr>`).join('')}</tbody></table></div>`;
 }
 

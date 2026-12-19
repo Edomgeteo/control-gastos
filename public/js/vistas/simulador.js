@@ -17,7 +17,7 @@ const GRUPOS = [
 function pago(p, estado) {
   const quitar = p.extra === undefined ? '' : `<button class="boton neutro chico" data-quitar="${p.extra}">Quitar</button>`;
   const registrar = p.estado === 'pagar' && p.registrable
-    ? `<button class="boton chico" data-accion="pagar-suscripcion" data-id="${p.suscripcionId}">Registrar pago</button>` : '';
+    ? `<button class="boton chico" data-accion="pagar-suscripcion" data-id="${esc(p.suscripcionId)}">Registrar pago</button>` : '';
   return `<li class="con-accion"><div class="detalle">${esc(p.nombre)} ${p.esencial ? '<span class="etiqueta">Esencial</span>' : ''}
       <p class="suave pequeno">${fecha(p.fecha)} · ${esc(nombreDe(estado.cuentas, p.cuentaId))}</p><p class="pequeno">${esc(p.motivo)}</p></div>
     <span class="monto">${pesos(p.monto)}</span>${quitar}${registrar}</li>`;

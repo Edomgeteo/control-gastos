@@ -36,10 +36,12 @@ function comprobar({ data, error }) {
 
 function validar({ correo, contrasena, confirmacion }) {
   const campos = {};
-  if (correo !== undefined && !/^\S+@\S+\.\S+$/.test(correo.trim())) campos.correo = 'Escribe un correo válido.';
+  if (correo !== undefined && (correo.length > 254 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(correo.trim()))) campos.correo = 'Escribe un correo válido.';
   if (contrasena !== undefined && confirmacion === undefined && !contrasena) campos.contrasena = 'Escribe tu contraseña.';
   if (confirmacion !== undefined) {
     if (contrasena.length < 8) campos.contrasena = 'Usa al menos 8 caracteres.';
+    // Supabase solo admite 72 bytes; una tilde ocupa dos.
+    else if (new TextEncoder().encode(contrasena).length > 72) campos.contrasena = 'La contraseña es demasiado larga. Usa máximo 72 caracteres.';
     else if (contrasena !== confirmacion) campos.confirmacion = 'Las contraseñas no coinciden.';
   }
   if (Object.keys(campos).length) throw Object.assign(new Error('Revisa los campos marcados.'), { campos });
