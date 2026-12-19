@@ -1,8 +1,10 @@
-// Configuración: valores base y revisión de todos los registros.
+// Configuración: cuentas y tarjetas, valores base y revisión de todos los registros.
 import { tablaMovimientos, tablaSuscripciones } from '../componentes.js';
 import { esc, pesos } from '../formato.js';
+import { dibujar as cuentas } from './cuentas.js';
 
-let pestana = 'valores';
+let pestana = 'cuentas';
+export const elegirCuentas = () => { pestana = 'cuentas'; };
 
 function valores(estado) {
   return `<section class="tarjeta"><header><div><h2>Salario base</h2><p class="suave">Se sugiere al registrar el salario.</p></div>
@@ -20,12 +22,13 @@ function registros(estado) {
 }
 
 const PESTANAS = {
+  cuentas: ['Cuentas y tarjetas', cuentas],
   valores: ['Valores base', valores],
   registros: ['Todos los registros', registros],
 };
 
 export const dibujar = (estado) => `
-  <div class="encabezado"><div><h1>Configuración</h1><p class="suave">Valores base y revisión de todos los registros.</p></div></div>
+  <div class="encabezado"><div><h1>Configuración</h1><p class="suave">Tus cuentas, tarjetas, valores base y registros.</p></div></div>
   <div class="pestanas" role="group" aria-label="Apartados">${Object.entries(PESTANAS).map(([clave, [texto]]) =>
     `<button data-pestana="${clave}" aria-pressed="${clave === pestana}">${texto}</button>`).join('')}</div>
   ${PESTANAS[pestana][1](estado)}`;

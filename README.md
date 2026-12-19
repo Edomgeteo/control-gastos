@@ -35,8 +35,8 @@ El laptop guarda los datos y el celular entra por el mismo Wi-Fi, así que ambos
 
 ## Primeros pasos
 
-1. Crea tu usuario y contraseña. Las secciones y **Cerrar sesión** están en el botón de tres líneas, arriba a la derecha.
-2. En **Saldos y cuentas**, escribe el saldo inicial: lo que había en cada cuenta **antes** del primer movimiento que vas a registrar.
+1. Crea tu usuario y contraseña. La barra inferior abre las secciones de uso diario. **Simulador**, **Configuración** y **Cerrar sesión** están en el botón de tres líneas, arriba a la derecha.
+2. En **Configuración > Cuentas y tarjetas**, agrega tus cuentas, ponles nombre y color, y escribe el saldo inicial: lo que había en cada cuenta **antes** del primer movimiento que vas a registrar.
 3. En **Configuración > Valores base**, escribe tu salario y ajusta las categorías.
 4. Agrega tus **Suscripciones**. También sirven para otros pagos que se repiten, como el arriendo. Marca como esenciales los que no puedes dejar de pagar.
 5. Registra ingresos, gastos y transferencias desde **Inicio** o **Registros**.
@@ -66,6 +66,7 @@ Cada usuario tiene su propio archivo en `datos/usuarios/`, y `datos/usuarios.jso
 4. Cada pago usa el saldo de su cuenta. Si no alcanza, revisa si las otras cuentas pueden cubrir lo que falta e indica cuánto pasar de cada una.
 5. Si un pago esencial no se puede cubrir, aplaza todos los no esenciales para reservar dinero.
 6. Aplaza todo pago que dejaría la cuenta en negativo.
+7. En una tarjeta de crédito usa su cupo disponible, pero no presta ese cupo para cubrir otros pagos.
 
 Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 
@@ -73,6 +74,8 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 
 - **Saldo de una cuenta** = saldo inicial + ingresos − gastos + transferencias recibidas − transferencias enviadas.
 - **Transferencias:** cambian el saldo de cada cuenta, pero no el total de ingresos, el de gastos ni el saldo conjunto.
+- **Tarjeta de crédito:** cada compra cuenta como gasto y aumenta la deuda. Pagarla es una transferencia, así que no se cuenta otra vez. En **Inicio**, el saldo total no incluye esa deuda; en los informes, el saldo final ya la descuenta.
+- **Tarjeta de débito:** no tiene saldo propio; lo que pagas con ella se descuenta de su cuenta.
 - **Suscripciones:** solo cuentan como gasto cuando registras su pago. Aparecen en su categoría y, además, en el desglose por suscripción; no se suman dos veces.
 - **Semana:** va de lunes a domingo.
 - **Cuadre:** el informe calcula cada total por dos caminos y muestra si coinciden.
@@ -85,7 +88,7 @@ Simular no cambia nada. Los pagos de prueba desaparecen al recargar la página.
 | En la nube, una fila por usuario con número de versión | Reutiliza los mismos cálculos, y un cambio hecho en el celular no pisa otro del laptop. |
 | Archivo JSON en la versión local | Es suficiente para una persona, y es fácil de copiar y revisar. |
 | Pesos enteros, sin centavos | Las sumas son exactas. |
-| Tres cuentas fijas, con nombre, tipo y saldo editables | Son las que usas: ahorros, Nequi y efectivo. «Retirar» guarda una transferencia hacia efectivo, por eso no cuenta como gasto. |
+| Empieza con ahorros, Nequi y efectivo, y permite agregar más cuentas y tarjetas | Solo se borran las que no tienen registros. Efectivo se conserva porque «Retirar» guarda una transferencia hacia efectivo, por eso no cuenta como gasto. |
 | No se registran movimientos con fecha futura | El saldo siempre refleja lo que ya ocurrió. Lo pendiente va en Suscripciones o en Deudas por pagar. |
 | Los pagos de suscripciones se confirman a mano | La aplicación no está conectada al banco y no puede saber si el cobro se hizo. |
 | Anotar una deuda no cambia los saldos; cada abono es un gasto | El dinero solo sale de la cuenta cuando pagas. Si ya registraste esa compra como gasto, no la anotes también como deuda: contaría dos veces. |

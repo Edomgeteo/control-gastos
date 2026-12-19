@@ -13,7 +13,8 @@ export function dibujar(estado) {
   const visibles = estado.movimientos.filter((m) =>
     m.fecha.startsWith(filtros.mes)
     && (!filtros.tipo || m.tipo === filtros.tipo || (filtros.tipo === 'retiro' && esRetiro(m)))
-    && (!filtros.cuenta || m.cuentaId === filtros.cuenta || m.cuentaDestinoId === filtros.cuenta));
+    && (!filtros.cuenta || m.cuentaId === filtros.cuenta || m.cuentaDestinoId === filtros.cuenta
+      || m.tarjetaId === filtros.cuenta));
 
   const filtro = (clave, etiqueta, pares) => `<div><label for="filtro-${clave}">${etiqueta}</label>
     <select id="filtro-${clave}" data-filtro="${clave}">${opciones(pares, filtros[clave])}</select></div>`;
@@ -23,7 +24,7 @@ export function dibujar(estado) {
   <section class="tarjeta"><header><div class="filtros">
     ${filtro('mes', 'Mes', [['', 'Todos'], ...meses.map((m) => [m, mes(m)])])}
     ${filtro('tipo', 'Tipo', [['', 'Todos'], ['ingreso', 'Ingresos'], ['gasto', 'Gastos'], ['transferencia', 'Transferencias'], ['retiro', 'Retiros']])}
-    ${filtro('cuenta', 'Cuenta', [['', 'Todas'], ...estado.cuentas.map((c) => [c.id, c.nombre])])}
+    ${filtro('cuenta', 'Cuenta', [['', 'Todas'], ...[...estado.cuentas, ...estado.tarjetasDebito].map((c) => [c.id, c.nombre])])}
   </div></header>${tablaMovimientos(visibles, estado)}</section>`;
 }
 

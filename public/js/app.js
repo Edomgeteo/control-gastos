@@ -7,7 +7,6 @@ import { SUPABASE_URL } from './configuracion-nube.js';
 import { avisar } from './componentes.js';
 import { esc } from './formato.js';
 import * as configuracion from './vistas/configuracion.js';
-import * as cuentas from './vistas/cuentas.js';
 import * as deudas from './vistas/deudas.js';
 import * as informe from './vistas/informe.js';
 import * as panel from './vistas/panel.js';
@@ -23,7 +22,6 @@ const VISTAS = {
   deudas: ['Deudas por pagar', deudas, '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
   simulador: ['Simulador', simulador, '<path d="M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'],
   informe: ['Informes y PDF', informe, '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'],
-  cuentas: ['Saldos y cuentas', cuentas, '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11M16 13.5h.01"/>'],
   configuracion: ['Configuración', configuracion, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
 };
 
@@ -47,7 +45,9 @@ function dibujarNavegacion() {
   const dibujarEnlaces = (id, enlaces) => {
     document.getElementById(id).innerHTML = enlaces.map(([clave, texto]) => enlace(clave, texto)).join('');
   };
-  dibujarEnlaces('navegacion', Object.entries(VISTAS).map(([clave, [titulo]]) => [clave, titulo]));
+  // El menú solo muestra lo que no está en la barra inferior.
+  dibujarEnlaces('navegacion', Object.entries(VISTAS)
+    .filter(([clave]) => !Object.hasOwn(BARRA, clave)).map(([clave, [titulo]]) => [clave, titulo]));
   dibujarEnlaces('barra', Object.entries(BARRA));
   // En Inicio no hay a dónde volver.
   document.getElementById('regresar').hidden = actual() === 'panel';

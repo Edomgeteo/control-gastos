@@ -1,6 +1,6 @@
 // Acciones del usuario: abren formularios y envían los cambios al servidor.
 import { pedir } from './api.js';
-import { EFECTIVO, abrirFormulario, avisar, confirmar, esRetiro, nombreDe } from './componentes.js';
+import { EFECTIVO, abrirFormulario, avisar, confirmar, esCredito, esRetiro, nombreDe } from './componentes.js';
 import { fecha, fechaHora, miles, pesos } from './formato.js';
 
 /** Campos de fecha y hora; en un registro nuevo proponen el momento actual. */
@@ -18,6 +18,15 @@ const nequiPrimero = (cuentas) => [...cuentas].sort((a, b) => (b.id === 'nequi')
 
 const pares = (lista) => lista.map((e) => [e.id, e.nombre]);
 
+/** Cuentas con dinero propio, sin las tarjetas de crédito. */
+const propias = (estado) => estado.cuentas.filter((c) => !esCredito(c));
+/** Con qué se puede pagar: primero las cuentas y después las tarjetas. */
+const formasDePago = (estado, { debito = true } = {}) => [
+  ...pares(nequiPrimero(propias(estado))),
+  ...estado.cuentas.filter(esCredito).map((c) => [c.id, `${c.nombre} (crédito)`]),
+  ...(debito ? estado.tarjetasDebito.map((t) => [t.id, `${t.nombre} (débito de ${nombreDe(estado.cuentas, t.cuentaId)})`]) : []),
+];
+
 /** `contexto.estado` son los datos actuales; `contexto.recargar` vuelve a pedirlos. */
 export function crearAcciones(contexto) {
   const guardar = async (metodo, ruta, cuerpo, mensaje) => {
@@ -27,13 +36,15 @@ export function crearAcciones(contexto) {
     await contexto.recargar().catch((e) => avisar(e.message, true));
   };
   const buscar = (lista, id) => contexto.estado[lista].find((e) => e.id === id);
-  const cuentaDeTipo = (tipo) =>
-    (contexto.estado.cuentas.find((c) => c.tipo === tipo) ?? contexto.estado.cuentas[0]).id;
+  const cuentaDeTipo = (tipo) => {
+    const cuentas = propias(contexto.estado);
+    return (cuentas.find((c) => c.tipo === tipo) ?? cuentas[0]).id;
+  };
 
   // --- Movimientos ---
   function formularioMovimiento(tipo, m = null) {
     const { estado } = contexto;
-    const cuentas = tipo === 'ingreso' ? estado.cuentas : nequiPrimero(estado.cuentas);
+    const cuentas = tipo === 'ingreso' ? propias(estado) : nequiPrimero(propias(estado));
     const salario = estado.valoresBase.salario || null;
     const momento = camposMomento(estado.hoy, m);
     const campoMonto = { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: m?.monto ?? (tipo === 'ingreso' ? salario : null) };
@@ -41,8 +52,8 @@ export function crearAcciones(contexto) {
       nombre: 'descripcion', tipo: 'text', valor: m?.descripcion,
       etiqueta: tipo === 'ingreso' ? 'Descripción' : 'Descripción (opcional)',
     };
-    const cuenta = (etiqueta, valor, nombre = 'cuentaId') =>
-      ({ nombre, etiqueta, tipo: 'lista', opciones: pares(cuentas), valor: m?.[nombre] ?? valor });
+    const cuenta = (etiqueta, valor, nombre = 'cuentaId', lista = pares(cuentas)) =>
+      ({ nombre, etiqueta, tipo: 'lista', opciones: lista, valor: m?.[nombre] ?? valor });
 
     const campos = {
       ingreso: [
@@ -52,11 +63,12 @@ export function crearAcciones(contexto) {
       gasto: [
         campoMonto,
         { nombre: 'categoriaId', etiqueta: 'Categoría', tipo: 'lista', opciones: pares(estado.categorias), valor: m?.categoriaId },
-        cuenta('Cuenta de origen', cuentas[0].id), ...momento, descripcion,
+        { ...cuenta('Pagué con', cuentas[0].id, 'cuentaId', formasDePago(estado)), ...(m?.tarjetaId && { valor: m.tarjetaId }) },
+        ...momento, descripcion,
       ],
       transferencia: [
         campoMonto, cuenta('Desde', cuentas[0].id),
-        cuenta('Hacia', cuentas[1].id, 'cuentaDestinoId'),
+        cuenta('Hacia', cuentas[1].id, 'cuentaDestinoId', formasDePago(estado, { debito: false })),
         ...momento, descripcion,
       ],
     }[tipo];
@@ -78,12 +90,30 @@ export function crearAcciones(contexto) {
       texto: `El dinero pasa a ${efectivo}. No cuenta como gasto hasta que lo uses.`,
       campos: [
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
-        { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(nequiPrimero(estado.cuentas).filter((c) => c.id !== EFECTIVO)) },
+        { nombre: 'cuentaId', etiqueta: 'Retiré de', tipo: 'lista', opciones: pares(nequiPrimero(propias(estado)).filter((c) => c.id !== EFECTIVO)) },
         ...camposMomento(estado.hoy),
         { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', tipo: 'text' },
       ],
       alEnviar: (valores) => guardar('POST', 'movimientos',
         { ...valores, tipo: 'transferencia', cuentaDestinoId: EFECTIVO }, 'Retiro guardado.'),
+    });
+  }
+
+  /** Pagar la tarjeta pasa dinero de una cuenta a la tarjeta: las compras ya se contaron como gasto. */
+  function formularioPagoTarjeta(id) {
+    const { estado } = contexto;
+    const c = buscar('cuentas', id);
+    abrirFormulario({
+      titulo: `Pagar ${c.nombre}`,
+      texto: `Debes ${pesos(c.debe)}. Tus compras ya se contaron como gasto, así que este pago no se cuenta otra vez.`,
+      boton: 'Registrar pago',
+      campos: [
+        { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: c.debe || null },
+        { nombre: 'cuentaId', etiqueta: 'Pagué desde', tipo: 'lista', opciones: pares(nequiPrimero(propias(estado))) },
+        ...camposMomento(estado.hoy),
+      ],
+      alEnviar: (v) => guardar('POST', 'movimientos',
+        { ...v, tipo: 'transferencia', cuentaDestinoId: id, descripcion: '' }, 'Pago de tarjeta guardado.'),
     });
   }
 
@@ -110,7 +140,7 @@ export function crearAcciones(contexto) {
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto', valor: s?.monto },
         { nombre: 'periodicidad', etiqueta: 'Periodicidad', tipo: 'lista', opciones: Object.entries(estado.opciones.periodicidades), valor: s?.periodicidad ?? 'mensual' },
         { nombre: 'proximoCobro', etiqueta: 'Fecha del próximo cobro', tipo: 'date', valor: s?.proximoCobro ?? estado.hoy },
-        { nombre: 'cuentaId', etiqueta: 'Cuenta asociada', tipo: 'lista', opciones: pares(estado.cuentas), valor: s?.cuentaId },
+        { nombre: 'cuentaId', etiqueta: 'Cuenta asociada', tipo: 'lista', opciones: formasDePago(estado, { debito: false }), valor: s?.cuentaId ?? estado.cuentas[0].id },
         { nombre: 'categoriaId', etiqueta: 'Categoría del gasto', tipo: 'lista', opciones: pares(estado.categorias), valor: s?.categoriaId ?? 'suscripciones' },
         { nombre: 'esencial', etiqueta: 'Es un pago esencial', tipo: 'casilla', valor: s?.esencial, ayuda: 'El simulador le dará prioridad.' },
         ...(s ? [{ nombre: 'activa', etiqueta: 'Suscripción activa', tipo: 'casilla', valor: s.activa }] : []),
@@ -161,7 +191,7 @@ export function crearAcciones(contexto) {
       boton: 'Registrar abono',
       campos: [
         { nombre: 'monto', etiqueta: 'Monto en pesos', tipo: 'monto' },
-        { nombre: 'cuentaId', etiqueta: 'Cuenta de origen', tipo: 'lista', opciones: pares(nequiPrimero(estado.cuentas)) },
+        { nombre: 'cuentaId', etiqueta: 'Cuenta de origen', tipo: 'lista', opciones: formasDePago(estado, { debito: false }) },
         ...camposMomento(estado.hoy),
       ],
       alEnviar: (v) => guardar('POST', `deudas/${id}/abonar`, v, 'Abono registrado como gasto.'),
@@ -169,17 +199,56 @@ export function crearAcciones(contexto) {
   }
 
   // --- Configuración ---
-  function formularioCuenta(id) {
-    const c = buscar('cuentas', id);
+  /** Colores disponibles; al crear, propone uno que no se esté usando. */
+  function campoColor(c) {
+    const { estado } = contexto;
+    const colores = Object.entries(estado.opciones.colores);
+    const usados = estado.cuentas.map((x) => x.color);
+    const libre = colores.find(([clave]) => !usados.includes(clave)) ?? colores[0];
+    return { nombre: 'color', etiqueta: 'Color', tipo: 'color', opciones: colores, valor: c?.color ?? libre[0] };
+  }
+
+  function formularioCuenta(c = null) {
     abrirFormulario({
-      titulo: `Configurar ${c.nombre}`,
+      titulo: c ? `Editar ${c.nombre}` : 'Nueva cuenta',
       campos: [
-        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: c.nombre },
-        { nombre: 'tipo', etiqueta: 'Tipo', tipo: 'lista', opciones: Object.entries(contexto.estado.opciones.tiposCuenta), valor: c.tipo },
-        { nombre: 'saldoInicial', etiqueta: 'Saldo inicial en pesos', tipo: 'monto', valor: c.saldoInicial,
+        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: c?.nombre },
+        campoColor(c),
+        { nombre: 'tipo', etiqueta: 'Tipo', tipo: 'lista', opciones: Object.entries(contexto.estado.opciones.tiposCuenta), valor: c?.tipo },
+        { nombre: 'saldoInicial', etiqueta: 'Saldo inicial en pesos', tipo: 'monto', valor: c?.saldoInicial ?? 0,
           ayuda: 'Lo que había en la cuenta antes de tu primer registro.' },
       ],
-      alEnviar: (v) => guardar('PUT', `cuentas/${id}`, v, 'Cuenta actualizada.'),
+      alEnviar: (v) => guardar(c ? 'PUT' : 'POST', c ? `cuentas/${c.id}` : 'cuentas', v, c ? 'Cuenta actualizada.' : 'Cuenta agregada.'),
+    });
+  }
+
+  function formularioCredito(c = null) {
+    abrirFormulario({
+      titulo: c ? `Editar ${c.nombre}` : 'Nueva tarjeta de crédito',
+      texto: 'Solo necesitas un nombre para reconocerla. No escribas el número de la tarjeta.',
+      campos: [
+        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: c?.nombre },
+        campoColor(c),
+        { nombre: 'cupo', etiqueta: 'Cupo total en pesos', tipo: 'monto', valor: c?.cupo },
+        { nombre: 'deudaInicial', etiqueta: 'Deuda inicial en pesos', tipo: 'monto', valor: Math.abs(c?.saldoInicial ?? 0),
+          ayuda: 'Lo que ya debías antes de registrar compras con ella aquí.' },
+      ],
+      alEnviar: (v) => guardar(c ? 'PUT' : 'POST', c ? `cuentas/${c.id}` : 'cuentas', { ...v, tipo: 'credito' },
+        c ? 'Tarjeta actualizada.' : 'Tarjeta agregada.'),
+    });
+  }
+
+  function formularioDebito(t = null) {
+    const cuentas = propias(contexto.estado).filter((c) => c.tipo !== 'efectivo');
+    abrirFormulario({
+      titulo: t ? `Editar ${t.nombre}` : 'Nueva tarjeta de débito',
+      texto: 'Lo que pagues con ella se descuenta de su cuenta. No escribas el número de la tarjeta.',
+      campos: [
+        { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', valor: t?.nombre },
+        { nombre: 'cuentaId', etiqueta: 'Cuenta de la que descuenta', tipo: 'lista', opciones: pares(cuentas), valor: t?.cuentaId },
+      ],
+      alEnviar: (v) => guardar(t ? 'PUT' : 'POST', t ? `tarjetas-debito/${t.id}` : 'tarjetas-debito', v,
+        t ? 'Tarjeta actualizada.' : 'Tarjeta agregada.'),
     });
   }
 
@@ -218,7 +287,22 @@ export function crearAcciones(contexto) {
     'borrar-deuda': (id) => confirmar('¿Borrar esta deuda?', buscar('deudas', id).acreedor,
       () => guardar('DELETE', `deudas/${id}`, null, 'Deuda borrada.')),
     'abonar-deuda': abonarDeuda,
-    'editar-cuenta': formularioCuenta,
+    'pagar-tarjeta': formularioPagoTarjeta,
+    'nueva-cuenta': () => formularioCuenta(),
+    'nueva-credito': () => formularioCredito(),
+    'nueva-debito': () => formularioDebito(),
+    'editar-cuenta': (id) => {
+      const c = buscar('cuentas', id);
+      (esCredito(c) ? formularioCredito : formularioCuenta)(c);
+    },
+    'borrar-cuenta': (id) => {
+      const c = buscar('cuentas', id);
+      confirmar(esCredito(c) ? '¿Borrar esta tarjeta?' : '¿Borrar esta cuenta?', c.nombre,
+        () => guardar('DELETE', `cuentas/${id}`, null, esCredito(c) ? 'Tarjeta borrada.' : 'Cuenta borrada.'));
+    },
+    'editar-debito': (id) => formularioDebito(buscar('tarjetasDebito', id)),
+    'borrar-debito': (id) => confirmar('¿Borrar esta tarjeta?', buscar('tarjetasDebito', id).nombre,
+      () => guardar('DELETE', `tarjetas-debito/${id}`, null, 'Tarjeta borrada.')),
     'editar-salario': () => abrirFormulario({
       titulo: 'Salario base',
       campos: [{ nombre: 'salario', etiqueta: 'Salario en pesos', tipo: 'monto', valor: contexto.estado.valoresBase.salario,

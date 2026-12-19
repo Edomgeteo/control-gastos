@@ -1,4 +1,5 @@
 // Simulador de pagos: decide qué pagar ahora y qué aplazar. No modifica datos.
+import { esCredito } from '../configuracion/opciones.js';
 import { siguienteCobro, sumarDias } from './fechas.js';
 import { saldoCuenta, sumar } from './saldos.js';
 
@@ -9,6 +10,7 @@ export const CRITERIOS = [
   'Cada pago usa el saldo de su propia cuenta. Si no alcanza, se revisa si tus otras cuentas pueden cubrir lo que falta.',
   'Si un pago esencial no se puede cubrir, se aplazan los no esenciales para reservar dinero.',
   'Se aplaza todo pago que dejaría la cuenta en negativo.',
+  'En una tarjeta de crédito se usa su cupo disponible, y ese cupo no se presta para cubrir otros pagos.',
 ];
 
 const pesos = (n) => `$ ${n.toLocaleString('es-CO')}`;
@@ -40,7 +42,8 @@ export function simular(datos, { dias, extras = [], hoy }) {
   const pagos = [...pagosProximos(datos, hasta), ...extras.map((e, i) => ({ ...e, extra: i }))].sort(porPrioridad);
 
   const nombre = new Map(datos.cuentas.map((c) => [c.id, c.nombre]));
-  const saldos = new Map(datos.cuentas.map((c) => [c.id, saldoCuenta(datos, c)]));
+  const saldos = new Map(datos.cuentas.map((c) => [c.id, saldoCuenta(datos, c) + (esCredito(c) ? c.cupo : 0)]));
+  const propias = datos.cuentas.filter((c) => !esCredito(c));
   const restante = new Map(saldos);
 
   const momento = (p) =>
@@ -58,7 +61,7 @@ export function simular(datos, { dias, extras = [], hoy }) {
   // Cubre lo que falta con dinero de las otras cuentas o, si no alcanza, aplaza.
   const pagarConTransferencia = (p) => {
     let falta = p.monto - restante.get(p.cuentaId);
-    const otras = datos.cuentas
+    const otras = propias
       .filter((c) => c.id !== p.cuentaId && restante.get(c.id) > 0)
       .sort((a, b) => restante.get(b.id) - restante.get(a.id));
     if (sumar(otras, (c) => restante.get(c.id)) < falta) {
@@ -67,7 +70,7 @@ export function simular(datos, { dias, extras = [], hoy }) {
       return;
     }
     // Si una sola cuenta alcanza, basta un movimiento; si no, se suman desde la de mayor saldo.
-    const unica = datos.cuentas.find((c) => c.id !== p.cuentaId && restante.get(c.id) >= falta);
+    const unica = propias.find((c) => c.id !== p.cuentaId && restante.get(c.id) >= falta);
     p.transferencias = [];
     for (const c of unica ? [unica] : otras) {
       const monto = Math.min(falta, restante.get(c.id));
@@ -106,7 +109,7 @@ export function simular(datos, { dias, extras = [], hoy }) {
   return {
     hoy, hasta, dias, pagos, criterios: CRITERIOS,
     cuentas: datos.cuentas.map((c) => ({
-      id: c.id, nombre: c.nombre, saldo: saldos.get(c.id), restante: restante.get(c.id),
+      id: c.id, nombre: c.nombre, tipo: c.tipo, color: c.color, saldo: saldos.get(c.id), restante: restante.get(c.id),
     })),
   };
 }

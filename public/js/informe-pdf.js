@@ -1,10 +1,14 @@
 // Arma y descarga el informe en PDF con los mismos datos que muestra la pantalla.
-import { cuentasDe, detalleMovimiento, esRetiro, ordenar } from './componentes.js';
+import { EFECTIVO, cuentasDe, detalleMovimiento, esCredito, esRetiro, ordenar } from './componentes.js';
 import { conSigno, fecha, hora, periodo, pesos } from './formato.js';
 import { Pdf } from './pdf.js';
 
 // Versiones oscuras de los colores de la aplicación, legibles sobre papel blanco.
-const COLOR = { verde: '#167a4c', rojo: '#c62828', ahorros: '#0a7089', nequi: '#7a2bbf', efectivo: '#b25500', suave: '#5d6b84' };
+const COLOR = { verde: '#167a4c', rojo: '#c62828', suave: '#5d6b84' };
+const TONOS = {
+  celeste: '#0a7089', azul: '#1f56b8', indigo: '#4a3fc0', violeta: '#7a2bbf', rosado: '#b3257e',
+  naranja: '#b25500', amarillo: '#806300', lima: '#56700a', arena: '#7a5530', gris: '#4f5d73',
+};
 const NOMBRE = { dia: 'Informe del día', semana: 'Informe semanal', mes: 'Informe mensual' };
 
 const sumar = (lista, campo) => lista.reduce((t, e) => t + e[campo], 0);
@@ -27,10 +31,11 @@ function cifras(pdf, r) {
 }
 
 function movimiento(m, estado) {
-  const color = { ingreso: COLOR.verde, gasto: COLOR.rojo, transferencia: esRetiro(m) ? COLOR.efectivo : COLOR.suave }[m.tipo];
+  const tono = (id) => TONOS[estado.cuentas.find((c) => c.id === id)?.color];
+  const color = { ingreso: COLOR.verde, gasto: COLOR.rojo, transferencia: esRetiro(m) ? tono(EFECTIVO) : COLOR.suave }[m.tipo];
   const signo = { ingreso: '+', gasto: '−', transferencia: '' }[m.tipo];
   return [fecha(m.fecha) + (m.hora ? ` ${hora(m.hora)}` : ''), m.descripcion || '—', detalleMovimiento(m, estado),
-    { texto: cuentasDe(m, estado).join(' a '), color: COLOR[m.cuentaId] }, { texto: signo + pesos(m.monto), color }];
+    { texto: cuentasDe(m, estado).join(' a '), color: tono(m.cuentaId) }, { texto: signo + pesos(m.monto), color }];
 }
 
 export function crearPdf(r, estado) {
@@ -40,7 +45,8 @@ export function crearPdf(r, estado) {
   pdf.parrafo(periodo(r), { tamano: 12 });
   pdf.y += 10;
   cifras(pdf, r);
-  pdf.parrafo('Las transferencias y los retiros no cuentan como ingreso ni como gasto.', { tamano: 8.5, color: COLOR.suave });
+  const nota = r.cuentas.some(esCredito) ? ' El saldo final ya descuenta lo que debes en tarjetas de crédito.' : '';
+  pdf.parrafo(`Las transferencias y los retiros no cuentan como ingreso ni como gasto.${nota}`, { tamano: 8.5, color: COLOR.suave });
 
   if (r.tipo !== 'dia' && r.dias.length) {
     pdf.seccion('Día por día');
@@ -51,7 +57,7 @@ export function crearPdf(r, estado) {
 
   pdf.seccion('Por cuenta');
   pdf.tabla([col('Cuenta', 2.2), num('Saldo al inicio', 2), num('Ingresos', 1.8), num('Gastos', 1.8), num('Recibido', 1.8), num('Enviado', 1.8), num('Saldo final', 2)],
-    r.cuentas.map((c) => [{ texto: c.nombre, color: COLOR[c.id], negrita: true }, saldo(c.saldoInicio), verde(c.ingresos), rojo(c.gastos),
+    r.cuentas.map((c) => [{ texto: c.nombre, color: TONOS[c.color], negrita: true }, saldo(c.saldoInicio), verde(c.ingresos), rojo(c.gastos),
       pesos(c.recibido), pesos(c.enviado), saldo(c.saldoFinal)]),
     ['Total', ...['saldoInicio', 'ingresos', 'gastos', 'recibido', 'enviado', 'saldoFinal'].map((campo) => pesos(sumar(r.cuentas, campo)))]);
 

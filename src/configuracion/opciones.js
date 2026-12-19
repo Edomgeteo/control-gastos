@@ -1,7 +1,19 @@
 // Opciones y datos iniciales. No usa Node: también funciona en el navegador.
 
 // Valores admitidos (clave guardada -> texto mostrado).
-export const TIPOS_CUENTA = { ahorros: 'Cuenta de ahorros', billetera: 'Billetera digital', efectivo: 'Efectivo' };
+export const TIPOS_CUENTA = {
+  ahorros: 'Cuenta de ahorros', corriente: 'Cuenta corriente', billetera: 'Billetera digital', efectivo: 'Efectivo',
+};
+/**
+ * Una tarjeta de crédito se guarda como una cuenta cuyo saldo negativo es lo que se debe.
+ * Así cada compra es un gasto, y pagarla es una transferencia que no se cuenta otra vez.
+ */
+export const esCredito = (cuenta) => cuenta.tipo === 'credito';
+/** Colores para identificar cuentas. Sus tonos están en estilos.css y en informe-pdf.js. */
+export const COLORES = {
+  celeste: 'Celeste', azul: 'Azul', indigo: 'Índigo', violeta: 'Violeta', rosado: 'Rosado',
+  naranja: 'Naranja', amarillo: 'Amarillo', lima: 'Lima', arena: 'Arena', gris: 'Gris',
+};
 export const TIPOS_INGRESO = { salario: 'Salario', oficios: 'Oficios varios' };
 export const PERIODICIDADES = {
   semanal: 'Semanal',
@@ -11,16 +23,16 @@ export const PERIODICIDADES = {
   anual: 'Anual',
 };
 
-const EFECTIVO = { id: 'efectivo', nombre: 'Efectivo', tipo: 'efectivo', saldoInicial: 0 };
+const EFECTIVO = { id: 'efectivo', nombre: 'Efectivo', tipo: 'efectivo', saldoInicial: 0, color: 'naranja' };
 
 /** Contenido del archivo de datos de un usuario nuevo. */
 export function datosIniciales() {
   return {
-    version: 3,
+    version: 4,
     valoresBase: { salario: 0 },
     cuentas: [
-      { id: 'ahorros', nombre: 'Cuenta de ahorros', tipo: 'ahorros', saldoInicial: 0 },
-      { id: 'nequi', nombre: 'Nequi', tipo: 'billetera', saldoInicial: 0 },
+      { id: 'ahorros', nombre: 'Cuenta de ahorros', tipo: 'ahorros', saldoInicial: 0, color: 'celeste' },
+      { id: 'nequi', nombre: 'Nequi', tipo: 'billetera', saldoInicial: 0, color: 'violeta' },
       { ...EFECTIVO },
     ],
     categorias: [
@@ -36,6 +48,7 @@ export function datosIniciales() {
     movimientos: [],
     suscripciones: [],
     deudas: [],
+    tarjetasDebito: [],
   };
 }
 
@@ -51,6 +64,13 @@ export function actualizarDatos(datos) {
     // La versión 3 agrega las deudas por pagar.
     datos.deudas = [];
     datos.version = 3;
+  }
+  if (datos.version === 3) {
+    // La versión 4 agrega el color de las cuentas y las tarjetas de débito.
+    const colores = { ahorros: 'celeste', nequi: 'violeta', efectivo: 'naranja' };
+    for (const cuenta of datos.cuentas) cuenta.color = colores[cuenta.id];
+    datos.tarjetasDebito = [];
+    datos.version = 4;
   }
   return datos;
 }

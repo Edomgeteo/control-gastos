@@ -24,6 +24,11 @@ export function htmlCampo(c) {
     return `<div class="campo marcable"><label><input type="checkbox" ${comunes} ${c.valor ? 'checked' : ''}>
       <span>${esc(c.etiqueta)}${ayuda ? `<br>${ayuda}` : ''}</span></label>${error}</div>`;
   }
+  if (c.tipo === 'color') {
+    return `<fieldset class="campo colores"><legend>${esc(c.etiqueta)}</legend>${c.opciones.map(([valor, texto]) =>
+      `<label class="c-${esc(valor)}" title="${esc(texto)}"><input type="radio" name="${c.nombre}" value="${esc(valor)}"
+        aria-label="${esc(texto)}" ${valor === c.valor ? 'checked' : ''}></label>`).join('')}${error}</fieldset>`;
+  }
   let control;
   if (c.tipo === 'lista') {
     control = `<select ${comunes}>${opciones(c.opciones, c.valor)}</select>`;
@@ -61,7 +66,8 @@ function leerFormulario(formulario, campos) {
 function mostrarErrores(formulario, campos, errores) {
   let primero;
   for (const { nombre } of campos) {
-    const control = formulario.elements[nombre];
+    const elemento = formulario.elements[nombre];
+    const control = elemento instanceof RadioNodeList ? elemento[0] : elemento;
     const p = document.getElementById(`campo-${nombre}-error`);
     p.hidden = !errores[nombre];
     p.textContent = errores[nombre] ?? '';
@@ -137,27 +143,33 @@ export const ordenar = (movimientos) =>
 export const EFECTIVO = 'efectivo';
 export const esRetiro = (m) => m.tipo === 'transferencia' && m.cuentaDestinoId === EFECTIVO;
 
-/** El id de la cuenta (ahorros, nequi, efectivo) es también la clase CSS con su color. */
-export const nombreCuenta = (cuentas, id) => `<span class="cuenta ${esc(id)}">${esc(nombreDe(cuentas, id))}</span>`;
+/** La deuda de una tarjeta de crédito se guarda como saldo negativo. */
+export const esCredito = (cuenta) => cuenta?.tipo === 'credito';
+
+/** Clase CSS con el color que el usuario eligió para la cuenta. */
+export const claseCuenta = (cuentas, id) => `c-${esc(cuentas.find((c) => c.id === id)?.color)}`;
+export const nombreCuenta = (cuentas, id) => `<span class="cuenta ${claseCuenta(cuentas, id)}">${esc(nombreDe(cuentas, id))}</span>`;
 /** Color de un saldo: el de su cuenta, o rojo si es negativo. */
-export const colorSaldo = (c) => (c.saldo < 0 ? 'negativo' : c.id);
+export const colorSaldo = (c) => (c.saldo < 0 ? 'negativo' : `c-${esc(c.color)}`);
 
 const SIGNO = { ingreso: '+', gasto: '−', transferencia: '' };
 const COLOR = { ingreso: 'positivo', gasto: 'negativo', transferencia: 'suave' };
-export const montoMovimiento = (m) =>
-  `<span class="monto ${esRetiro(m) ? 'efectivo' : COLOR[m.tipo]}">${SIGNO[m.tipo]}${pesos(m.monto)}</span>`;
+export const montoMovimiento = (m, estado) =>
+  `<span class="monto ${esRetiro(m) ? claseCuenta(estado.cuentas, EFECTIVO) : COLOR[m.tipo]}">${SIGNO[m.tipo]}${pesos(m.monto)}</span>`;
 
 export function detalleMovimiento(m, estado) {
   if (m.tipo === 'ingreso') return estado.opciones.tiposIngreso[m.origen];
   if (m.tipo === 'gasto') return nombreDe(estado.categorias, m.categoriaId);
-  return esRetiro(m) ? 'Retiro en efectivo' : 'Entre cuentas';
+  if (esRetiro(m)) return 'Retiro en efectivo';
+  return esCredito(estado.cuentas.find((c) => c.id === m.cuentaDestinoId)) ? 'Pago de tarjeta' : 'Entre cuentas';
 }
 /** Nombres de las cuentas del registro: una, o dos si es transferencia. */
 export const cuentasDe = (m, estado) =>
   [m.cuentaId, ...(m.tipo === 'transferencia' ? [m.cuentaDestinoId] : [])].map((id) => nombreDe(estado.cuentas, id));
-/** HTML con la cuenta del registro, en su color. */
+/** HTML con la cuenta del registro, en su color, y la tarjeta de débito usada. */
 export const cuentaMovimiento = (m, estado) =>
   nombreCuenta(estado.cuentas, m.cuentaId)
+  + (m.tarjetaId ? ` <span class="suave pequeno">(${esc(nombreDe(estado.tarjetasDebito, m.tarjetaId))})</span>` : '')
   + (m.tipo === 'transferencia' ? ` → ${nombreCuenta(estado.cuentas, m.cuentaDestinoId)}` : '');
 
 const TIPO = { ingreso: 'Ingreso', gasto: 'Gasto', transferencia: 'Transferencia' };
@@ -170,7 +182,7 @@ export function tablaMovimientos(movimientos, estado, { editable = true } = {}) 
     <td class="descripcion">${esc(m.descripcion) || '<span class="suave">Sin descripción</span>'}</td>
     <td>${esc(detalleMovimiento(m, estado))}</td>
     <td>${cuentaMovimiento(m, estado)}</td>
-    <td class="num">${montoMovimiento(m)}</td>
+    <td class="num">${montoMovimiento(m, estado)}</td>
     ${editable ? `<td><div class="fila">
       <button class="boton neutro chico" data-accion="editar-movimiento" data-id="${m.id}">Editar</button>
       <button class="boton neutro chico" data-accion="borrar-movimiento" data-id="${m.id}">Borrar</button></div></td>` : ''}

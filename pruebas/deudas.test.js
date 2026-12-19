@@ -69,5 +69,5 @@ test('los datos guardados antes de esta función se conservan', () => {
   const movimientos = [{ id: 'a', ...gasto(HOY, 5_000) }];
   const datos = actualizarDatos({ ...anteriores, version: 2, movimientos });
   assert.deepEqual([datos.version, datos.deudas, datos.movimientos, datos.cuentas, datos.categorias],
-    [3, [], movimientos, anteriores.cuentas, anteriores.categorias]);
+    [4, [], movimientos, anteriores.cuentas, anteriores.categorias]);
 });

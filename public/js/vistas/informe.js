@@ -1,6 +1,6 @@
 // Informe detallado de un día, una semana o un mes, con descarga en PDF.
 import { pedir } from '../api.js';
-import { avisar, nombreCuenta, opciones, tablaMovimientos } from '../componentes.js';
+import { avisar, esCredito, nombreCuenta, opciones, tablaMovimientos } from '../componentes.js';
 import { conSigno, esc, fecha, mes, periodo, pesos } from '../formato.js';
 import { descargarPdf } from '../informe-pdf.js';
 import { mesesConDatos } from './registros.js';
@@ -115,7 +115,7 @@ export async function dibujar(estado) {
   return `
   <div class="encabezado"><div><h1>Informe por ${TIPOS[tipo].toLowerCase()}</h1><p>${periodo(r)}</p></div></div>
   ${selector(r, estado)}
-  ${tarjeta('Resumen', `${resumen(r)}<p class="suave pequeno nota">Las transferencias y los retiros no cuentan como ingreso ni como gasto.</p>`)}
+  ${tarjeta('Resumen', `${resumen(r)}<p class="suave pequeno nota">Las transferencias y los retiros no cuentan como ingreso ni como gasto.${r.cuentas.some(esCredito) ? ' El saldo final ya descuenta lo que debes en tarjetas de crédito.' : ''}</p>`)}
   ${tipo === 'dia' ? '' : tarjeta('Día por día', porDia(r))}
   ${tarjeta('Por cuenta', porCuenta(r))}
   ${tarjeta('Gastos por categoría', porCategoria(r))}

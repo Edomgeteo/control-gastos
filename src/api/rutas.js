@@ -1,10 +1,10 @@
 // API local: conecta las peticiones con los modelos y la lógica financiera.
-import { PERIODICIDADES, TIPOS_CUENTA, TIPOS_INGRESO } from '../configuracion/opciones.js';
+import { COLORES, esCredito, PERIODICIDADES, TIPOS_CUENTA, TIPOS_INGRESO } from '../configuracion/opciones.js';
 import { esFechaValida, esMesValido, hoyLocal } from '../finanzas/fechas.js';
 import { informe } from '../finanzas/informe.js';
 import { saldoCuenta } from '../finanzas/saldos.js';
 import { simular } from '../finanzas/simulador.js';
-import { construirCategoria, construirCuenta, construirValoresBase } from '../modelos/ajustes.js';
+import { construirCategoria, construirCuenta, construirTarjetaDebito, construirValoresBase } from '../modelos/ajustes.js';
 import { abonado, abonarDeuda, construirDeuda } from '../modelos/deuda.js';
 import { ErrorConflicto, ErrorNoEncontrado, ErrorValidacion } from '../modelos/errores.js';
 import { construirMovimiento } from '../modelos/movimiento.js';
@@ -26,13 +26,16 @@ export function crearApi(almacen, hoy = hoyLocal) {
   const rutas = {
     'GET estado': () => ({
       ...almacen.datos,
-      cuentas: almacen.datos.cuentas.map((c) => ({ ...c, saldo: saldoCuenta(almacen.datos, c) })),
+      cuentas: almacen.datos.cuentas.map((c) => {
+        const saldo = saldoCuenta(almacen.datos, c);
+        return { ...c, saldo, ...(esCredito(c) && { debe: Math.max(0, -saldo), disponible: c.cupo + saldo }) };
+      }),
       deudas: almacen.datos.deudas.map((d) => {
         const pagado = abonado(almacen.datos, d.id);
         return { ...d, abonado: pagado, pendiente: d.monto - pagado };
       }),
       hoy: hoy(),
-      opciones: { tiposCuenta: TIPOS_CUENTA, tiposIngreso: TIPOS_INGRESO, periodicidades: PERIODICIDADES },
+      opciones: { tiposCuenta: TIPOS_CUENTA, colores: COLORES, tiposIngreso: TIPOS_INGRESO, periodicidades: PERIODICIDADES },
     }),
 
     // --- Movimientos ---
@@ -100,6 +103,38 @@ export function crearApi(almacen, hoy = hoyLocal) {
     }),
 
     // --- Configuración ---
+    'POST cuentas': ({ cuerpo }) => almacen.modificar((d) => {
+      const nueva = construirCuenta(cuerpo, d);
+      d.cuentas.push(nueva);
+      return nueva;
+    }),
+    'DELETE cuentas/:id': ({ id }) => almacen.modificar((d) => {
+      const i = buscar(d.cuentas, id, 'la cuenta');
+      if (id === 'efectivo') throw new ErrorConflicto('Efectivo no se puede borrar: ahí llegan tus retiros.');
+      if (!esCredito(d.cuentas[i]) && d.cuentas.filter((c) => !esCredito(c)).length <= 2) {
+        throw new ErrorConflicto('Debe quedar al menos una cuenta además de Efectivo.');
+      }
+      const enUso = [...d.movimientos, ...d.suscripciones, ...d.tarjetasDebito]
+        .some((e) => e.cuentaId === id || e.cuentaDestinoId === id);
+      if (enUso) throw new ErrorConflicto('Tiene registros, suscripciones o tarjetas asociadas. Cámbialos primero a otra cuenta.');
+      return d.cuentas.splice(i, 1)[0];
+    }),
+    'POST tarjetas-debito': ({ cuerpo }) => almacen.modificar((d) => {
+      const nueva = construirTarjetaDebito(cuerpo, d);
+      d.tarjetasDebito.push(nueva);
+      return nueva;
+    }),
+    'PUT tarjetas-debito/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
+      const i = buscar(d.tarjetasDebito, id, 'la tarjeta');
+      return (d.tarjetasDebito[i] = construirTarjetaDebito(cuerpo, d, d.tarjetasDebito[i]));
+    }),
+    'DELETE tarjetas-debito/:id': ({ id }) => almacen.modificar((d) => {
+      const i = buscar(d.tarjetasDebito, id, 'la tarjeta');
+      if (d.movimientos.some((m) => m.tarjetaId === id)) {
+        throw new ErrorConflicto('Esta tarjeta ya tiene gastos registrados. Cámbialos primero a otra forma de pago.');
+      }
+      return d.tarjetasDebito.splice(i, 1)[0];
+    }),
     'PUT cuentas/:id': ({ id, cuerpo }) => almacen.modificar((d) => {
       const i = buscar(d.cuentas, id, 'la cuenta');
       return (d.cuentas[i] = construirCuenta(cuerpo, d, d.cuentas[i]));

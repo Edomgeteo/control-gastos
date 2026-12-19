@@ -1,7 +1,7 @@
 // Simulador de pagos. Simular no modifica los saldos; solo "Registrar pago"
 // abre el formulario que guarda un gasto real.
 import { pedir } from '../api.js';
-import { abrirFormulario, nombreDe, opciones } from '../componentes.js';
+import { abrirFormulario, esCredito, nombreCuenta, nombreDe, opciones } from '../componentes.js';
 import { esc, fecha, pesos } from '../formato.js';
 
 let dias = 30;
@@ -37,7 +37,7 @@ export async function dibujar(estado) {
     <div class="fila"><label for="plazo">Plazo</label><select id="plazo">${opciones(PLAZOS, String(dias))}</select>
       <button class="boton" data-agregar>+ Pago de prueba</button></div></div>
   <section class="tarjeta"><div class="tabla"><table><thead><tr><th>Cuenta</th><th class="num">Saldo actual</th><th class="num">Quedaría disponible</th></tr></thead>
-    <tbody>${r.cuentas.map((c) => `<tr><td>${esc(c.nombre)}</td><td class="num">${pesos(c.saldo)}</td><td class="num">${pesos(c.restante)}</td></tr>`).join('')}</tbody></table></div></section>
+    <tbody>${r.cuentas.map((c) => `<tr><td>${nombreCuenta(r.cuentas, c.id)}${esCredito(c) ? ' <span class="suave pequeno">(cupo)</span>' : ''}</td><td class="num">${pesos(c.saldo)}</td><td class="num">${pesos(c.restante)}</td></tr>`).join('')}</tbody></table></div></section>
   ${grupos || `<section class="tarjeta"><p class="vacio">No hay cobros en este plazo. Agrega una
     <a href="#suscripciones">suscripción</a> o un pago de prueba.</p></section>`}
   <details class="tarjeta" open><summary>Cómo se decide</summary><ol>${r.criterios.map((c) => `<li>${esc(c)}</li>`).join('')}</ol></details>`;

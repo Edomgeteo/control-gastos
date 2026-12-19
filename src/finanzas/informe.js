@@ -34,6 +34,8 @@ export function informe(datos, tipo, fecha) {
     return {
       id: c.id,
       nombre: c.nombre,
+      tipo: c.tipo,
+      color: c.color,
       saldoInicio: saldoCuenta(datos, c, vispera),
       ingresos: totales(propios).ingresos,
       gastos: totales(propios).gastos,
