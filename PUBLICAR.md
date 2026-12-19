@@ -118,6 +118,20 @@ drop trigger if exists validar_datos on public.datos_usuario;
 
 Las reglas están en dos lugares. Si cambias `src/modelos`, las opciones o la versión de los datos, actualiza también `validacion.sql` y ejecútalo en Supabase **antes** de publicar. Una prueba automática avisa si faltan opciones o no coincide la versión.
 
+## 6. Quién puede ver cada dato (RLS)
+
+Los registros de todos están en `public.datos_usuario`, con una fila por persona. Las políticas de `supabase/esquema.sql` solo permiten leer, crear y cambiar la fila propia. Borrar no se permite, y sin iniciar sesión no hay acceso.
+
+Para comprobarlo, ejecuta todo `supabase/pruebas-rls.sql` en **SQL Editor**. Actúa como dos usuarios ficticios, Ana y Luis, y deshace todo al terminar. Todas las filas deben decir **bien**.
+
+Antes de cambiar una política en producción:
+
+1. Crea otro proyecto gratis en Supabase, solo para pruebas.
+2. Ejecuta ahí `esquema.sql`, el cambio y `pruebas-rls.sql`.
+3. Si todo dice **bien**, aplica el cambio en el proyecto real y repite la prueba.
+
+Si agregas una tabla, activa RLS, crea sus políticas y añade sus casos a `pruebas-rls.sql`. La prueba avisa si una tabla pública no tiene RLS, pero no conoce las reglas de las tablas nuevas.
+
 ## Instalarla en el celular
 
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.
