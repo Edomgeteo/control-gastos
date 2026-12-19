@@ -14,7 +14,7 @@ const MENSAJES = {
   weak_password: 'La contraseña es muy débil. Usa una más larga.',
   same_password: 'La contraseña nueva debe ser distinta a la anterior.',
   over_email_send_rate_limit: 'Se enviaron demasiados correos. Espera una hora y vuelve a probar.',
-  over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
+  over_request_rate_limit: 'Demasiados intentos desde esta conexión. Espera unos minutos y vuelve a probar.',
 };
 
 const CORREO = { nombre: 'correo', etiqueta: 'Correo', tipo: 'email', autocompletar: 'username' };
@@ -26,7 +26,8 @@ const NUEVA = [
 /** Devuelve los datos de Supabase o lanza el error en español. */
 function comprobar({ data, error }) {
   if (!error) return data;
-  if (MENSAJES[error.code]) throw new Error(MENSAJES[error.code]);
+  const mensaje = MENSAJES[error.code] ?? (error.status === 429 ? MENSAJES.over_request_rate_limit : null);
+  if (mensaje) throw new Error(mensaje);
   console.error(error);
   throw new Error(error.name === 'AuthRetryableFetchError'
     ? 'No hay conexión con Supabase. Revisa tu internet o si el proyecto está pausado.'

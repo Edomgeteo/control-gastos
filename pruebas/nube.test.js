@@ -93,6 +93,14 @@ test('pagar una suscripción guarda el gasto y la fecha en un solo paso', async 
   assert.equal(datos.suscripciones[0].proximoCobro, '2026-04-25');
 });
 
+test('si se supera el límite, dice cuánto esperar y que no se guardó', async () => {
+  const { abrir, t } = tablaSimulada();
+  const api = abrir();
+  await api('GET', 'estado');
+  t.falla = { code: 'limite_solicitudes', message: 'Demasiadas solicitudes. Espera 42 s y vuelve a probar.' };
+  await assert.rejects(api('POST', 'movimientos', gasto('2026-03-01', 1)), /Espera 42 s .* El cambio no se guardó/);
+});
+
 test('si falla la conexión avisa, no muestra el cambio y se recupera', async (c) => {
   c.mock.method(console, 'error', () => {});
   const { abrir, t } = tablaSimulada();

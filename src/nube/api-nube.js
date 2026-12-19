@@ -6,6 +6,7 @@ import { actualizarDatos, datosIniciales } from '../configuracion/opciones.js';
 const TABLA = 'datos_usuario';
 const INTENTOS = 4;
 const FILA_REPETIDA = '23505';
+const LIMITE_SUPERADO = 'limite_solicitudes'; // ver supabase/limites.sql
 
 /**
  * `cliente` es el cliente de Supabase y `usuarioId`, el dueño de los datos.
@@ -66,6 +67,7 @@ export function crearApiNube(cliente, usuarioId, hoy) {
 }
 
 function traducir(error, mensaje) {
+  if (error.code === LIMITE_SUPERADO) return new Error(`${error.message} El cambio no se guardó.`);
   console.error(error);
   const sinConexion = /fetch|network|load failed/i.test(error.message ?? '');
   return new Error(sinConexion ? `Sin conexión a internet. ${mensaje}` : mensaje);

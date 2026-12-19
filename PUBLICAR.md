@@ -28,6 +28,37 @@ Cada vez que se suba un cambio a `main`, se ejecutan las pruebas y, si pasan, se
 
 El correo incluido en Supabase envía pocos mensajes por hora y solo a miembros de tu organización. Para otra persona, crea el usuario desde **Authentication > Users > Add user**.
 
+## 4. Límite de solicitudes
+
+Frena a quien intente adivinar contraseñas o saturar la base de datos. La página es estática, así que el límite se aplica en Supabase; ponerlo solo en el navegador no serviría, porque se puede saltar.
+
+| Qué | Dónde se ajusta | Punto de partida |
+|---|---|---|
+| Iniciar sesión y renovarla | **Authentication > Rate Limits**, solicitudes de token | 50 cada 5 minutos por IP (10 por minuto). Supabase trae 150 |
+| Crear usuario y recuperar contraseña | **Authentication > Rate Limits**, registros e inicios de sesión | Déjalo en 30 cada 5 minutos: ya es más estricto |
+| Guardar formularios | `supabase/limites.sql` en **SQL Editor** | 10 por minuto por IP |
+
+En el inicio de sesión, Supabase permite ráfagas de hasta 30 solicitudes tras un rato sin uso; eso no se puede cambiar.
+
+Para cambiar el límite de los formularios, ejecuta en **SQL Editor**:
+
+```sql
+update private.limite set maximo = 20, ventana = interval '1 minute';
+```
+
+- **Súbelo** si aparece «Demasiadas solicitudes» con uso normal. Todos los equipos de un mismo Wi-Fi comparten IP y, por tanto, límite.
+- **Bájalo** si ves abuso. Un valor menor que los registros que haces seguidos te bloquearía a ti.
+- Consultar no cuenta: Supabase no permite contar las lecturas con este método. Tampoco cuentan las peticiones que la base de datos rechaza por otro motivo, por ejemplo sin haber iniciado sesión.
+
+Si algo falla, desactívalo:
+
+```sql
+alter role authenticator reset pgrst.db_pre_request;
+notify pgrst, 'reload config';
+```
+
+La aplicación no usa IA. Si algún día se agrega, la clave no puede ir en el navegador: la llamada debe pasar por una función del servidor (Supabase Edge Function) con límite por usuario y tope de gasto.
+
 ## Instalarla en el celular
 
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.

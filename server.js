@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { crearAcceso } from './src/api/acceso.js';
-import { CARPETA_DATOS, CARPETA_PUBLICA, PUERTO, RAIZ } from './src/configuracion/configuracion.js';
+import { CARPETA_DATOS, CARPETA_PUBLICA, LIMITES, LIMITE_VENTANA_MS, PUERTO, RAIZ } from './src/configuracion/configuracion.js';
 import { direccionesLocales } from './src/configuracion/red.js';
+import { Limitador } from './src/usuarios/limitador.js';
 import { Sesiones } from './src/usuarios/sesiones.js';
 import { Usuarios } from './src/usuarios/usuarios.js';
 
@@ -76,17 +77,23 @@ try {
   process.exit(1);
 }
 
+const limitador = new Limitador(LIMITES, LIMITE_VENTANA_MS);
+
 const servidor = http.createServer(async (req, res) => {
   try {
     if (!anfitrionValido(req.headers.host)) throw fallo(403, 'Dirección no permitida.');
     const ruta = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (!ruta.startsWith('/api/')) return await servirArchivo(res, ruta);
+    // Antes de leer el contenido o comprobar contraseñas, que es lo costoso. Se usa la IP de la
+    // conexión y no X-Forwarded-For, que cualquiera puede inventar.
+    limitador.comprobar(req.socket.remoteAddress, req.method, ruta.slice(5));
     const cuerpo = req.method === 'GET' ? undefined : await leerCuerpo(req);
     const esEsteEquipo = req.socket.remoteAddress === '127.0.0.1';
     const { contenido, cookie } = atender(req.method, ruta.slice(5), cuerpo, req.headers, esEsteEquipo);
     responderJson(res, 200, contenido, cookie);
   } catch (error) {
     if (!error.estado) console.error(error);
+    if (error.espera) res.setHeader('Retry-After', error.espera);
     responderJson(res, error.estado ?? 500, {
       error: error.estado ? error.message : 'Ocurrió un error inesperado. Revisa la consola del servidor.',
       campos: error.campos,
