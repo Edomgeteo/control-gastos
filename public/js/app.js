@@ -27,6 +27,9 @@ const VISTAS = {
   configuracion: ['Configuración', configuracion, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
 };
 
+// Barra inferior: Inicio en el centro y dos accesos a cada lado.
+const BARRA = { registros: 'Registros', informe: 'Informes', panel: 'Inicio', deudas: 'Deudas', suscripciones: 'Suscripciones' };
+
 const vista = document.getElementById('vista');
 const menu = document.getElementById('menu');
 const contexto = { usuario: null, estado: null, recargar, salir: () => pedir('DELETE', 'sesion') };
@@ -39,11 +42,15 @@ function actual() {
 }
 
 function dibujarNavegacion() {
-  document.getElementById('navegacion').innerHTML = Object.entries(VISTAS).map(([clave, [titulo, , icono]]) =>
-    `<a href="#${clave}" ${clave === actual() ? 'aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg>${titulo}</a>`).join('');
+  const enlace = (clave, texto) => `<a href="#${clave}" ${clave === actual() ? 'aria-current="page"' : ''}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">${VISTAS[clave][2]}</svg><span>${texto}</span></a>`;
+  const dibujarEnlaces = (id, enlaces) => {
+    document.getElementById(id).innerHTML = enlaces.map(([clave, texto]) => enlace(clave, texto)).join('');
+  };
+  dibujarEnlaces('navegacion', Object.entries(VISTAS).map(([clave, [titulo]]) => [clave, titulo]));
+  dibujarEnlaces('barra', Object.entries(BARRA));
   // En Inicio no hay a dónde volver.
-  for (const id of ['regresar', 'ir-inicio']) document.getElementById(id).hidden = actual() === 'panel';
+  document.getElementById('regresar').hidden = actual() === 'panel';
 }
 
 async function dibujar() {
@@ -127,7 +134,7 @@ async function iniciar(usuario) {
   usarUsuario(usuario.id);
   history.replaceState({ posicion }, '');
   document.querySelectorAll('[data-usuario]').forEach((e) => { e.textContent = usuario.nombre; });
-  document.getElementById('controles').hidden = false;
+  for (const id of ['controles', 'barra']) document.getElementById(id).hidden = false;
   await abrirVista();
   actualizar();
 }

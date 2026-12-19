@@ -17,6 +17,7 @@
   --nequi: #c77dff;
   --efectivo: #ff922e;
   --radio: 14px;
+  --alto-barra: 62px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -83,7 +84,7 @@ nav a[aria-current] { background: var(--superficie-alta); color: var(--texto); f
 nav svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Estructura de las vistas */
-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 32px 100px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 32px calc(var(--alto-barra) + 50px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
 .encabezado { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
 .encabezado p { margin-top: 4px; }
 .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -109,13 +110,21 @@ button { font: inherit; cursor: pointer; }
 .boton.chico { padding: 5px 11px; font-size: .87rem; border-radius: 8px; }
 .boton:disabled { opacity: .55; cursor: wait; }
 
-/* Botón fijo para volver a Inicio, centrado abajo */
-#ir-inicio {
-  position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 24px;
-  display: flex; align-items: center; gap: 9px; border-radius: 99px; text-decoration: none; box-shadow: 0 8px 24px #000a;
+/* Barra inferior fija */
+#barra {
+  position: fixed; inset: auto 0 0; z-index: 4; padding: 0 max(4px, calc(50% - 280px)) env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+  background: var(--lateral); border-top: 1px solid var(--borde);
 }
-#ir-inicio svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+#barra a { flex-direction: column; justify-content: flex-end; gap: 4px; height: var(--alto-barra); padding: 0 0 8px; border-radius: 0; background: none; font-size: .72rem; line-height: 1.2; }
+#barra svg { width: 23px; height: 23px; }
+#barra a[aria-current] { color: var(--accion-viva); }
+#barra a[href="#panel"] { color: var(--texto); font-weight: 650; }
+#barra a[href="#panel"] svg {
+  width: 48px; height: 48px; padding: 11px; margin-top: -22px; border-radius: 50%;
+  background: var(--accion); color: var(--sobre-accion); stroke-width: 2.2; box-shadow: 0 0 0 5px var(--lateral);
+}
+#barra a:focus-visible { outline-offset: -3px; }
 
 /* Saldos del panel */
 .saldos { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; background: var(--superficie); }
@@ -192,7 +201,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top:
 details summary { cursor: pointer; font-weight: 600; }
 details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 6px; color: var(--texto-suave); max-width: 75ch; }
 
-#avisos { position: fixed; inset: auto 20px 20px auto; display: grid; gap: 8px; z-index: 10; max-width: calc(100vw - 40px); }
+#avisos { position: fixed; inset: auto 20px calc(var(--alto-barra) + 34px) auto; display: grid; gap: 8px; z-index: 10; max-width: calc(100vw - 40px); }
 #avisos p { padding: 12px 18px; border-radius: 10px; background: var(--superficie-alta); border: 1px solid var(--azul); box-shadow: 0 8px 24px #0008; }
 #avisos p.fallo { border-color: var(--negativo); }
 
@@ -200,8 +209,16 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
   input, select { font-size: 16px; } /* evita el acercamiento automático en iPhone */
   .superior { padding: 0 16px; }
   #menu { right: 16px; }
-  main { padding: 22px 16px 100px; } /* deja libre el botón de Inicio */
-  #avisos { bottom: 84px; }
+  main { padding: 22px 16px calc(var(--alto-barra) + 44px); }
+  /* Los botones de registrar quedan fijos sobre la barra, al alcance del pulgar. */
+  .acciones-registro {
+    position: fixed; inset: auto 0 calc(var(--alto-barra) + env(safe-area-inset-bottom)); z-index: 3;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 12px 28px;
+    background: var(--lateral); border-top: 1px solid var(--borde);
+  }
+  .acciones-registro .boton { min-height: 46px; padding: 0 4px; font-size: .92rem; }
+  main:has(.acciones-registro) { padding-bottom: calc(var(--alto-barra) + 120px); }
+  body:has(.acciones-registro) #avisos { bottom: calc(var(--alto-barra) + 100px); }
   /* Una cuenta por renglón: los montos grandes caben completos. */
   .saldos { grid-template-columns: 1fr; }
   .saldos > div { padding: 14px 16px; }
@@ -213,7 +230,6 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
   .usuario-menu { display: block; }
   .periodo > * { width: 100%; }
   .periodo .pestanas button, .periodo #fecha-informe { flex: 1; min-width: 0; }
-  .acciones-registro { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .lista li.con-accion { flex-wrap: wrap; }
   .lista li.con-accion .detalle { flex-basis: 100%; }
 }
