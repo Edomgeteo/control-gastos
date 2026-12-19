@@ -89,15 +89,20 @@ test('bloquea 30 segundos tras 5 contraseñas incorrectas', (t) => {
   assert.equal(entrar(clave)().contenido.usuario.nombre, 'Ana');
 });
 
-test('la sesión vence tras 12 horas sin uso', (t) => {
+test('la sesión vence tras 30 minutos sin uso y a las 12 horas aunque se use', (t) => {
   const { atender, reloj, cabeceras } = preparar(t);
   const ana = cabeceras(atender('POST', 'usuarios', datosDe('Ana'), {}));
-  reloj.ahora += 11 * 3_600_000;
-  atender('GET', 'estado', null, ana); // el uso la renueva
-  reloj.ahora += 11 * 3_600_000;
-  atender('GET', 'estado', null, ana);
-  reloj.ahora += 12 * 3_600_000;
-  assert.throws(() => atender('GET', 'estado', null, ana), { estado: 401 });
+  const rechaza = (c) => assert.throws(() => atender('GET', 'estado', null, c), { estado: 401 });
+  for (let i = 0; i < 23; i++) { // 11 horas y media; cada uso la renueva
+    reloj.ahora += 30 * 60_000;
+    atender('GET', 'estado', null, ana);
+  }
+  reloj.ahora += 30 * 60_000;
+  rechaza(ana);
+
+  const otra = cabeceras(atender('POST', 'sesion', { nombre: 'Ana', contrasena: clave }, {}));
+  reloj.ahora += 31 * 60_000;
+  rechaza(otra);
 });
 
 test('el primer usuario hereda los datos guardados antes de existir usuarios', (t) => {

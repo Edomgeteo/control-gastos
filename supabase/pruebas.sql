@@ -29,6 +29,8 @@ begin
       'descripcion', '', 'cuentaId', 'ahorros', 'categoriaId', 'otros', 'deudaId', 'd1')));
 
   begin
+    -- Los usuarios ficticios no tienen sesión real. Se deshace con lo demás.
+    drop policy if exists "sesion vigente" on public.datos_usuario;
     insert into auth.users (id) values (ana), (luis);
     insert into public.datos_usuario (usuario_id, datos, version) values (ana, base, 1), (luis, base, 1);
     perform set_config('request.jwt.claims', json_build_object('sub', ana, 'role', 'authenticated')::text, true),

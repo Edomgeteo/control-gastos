@@ -54,7 +54,7 @@ Cada usuario tiene su propio archivo en `datos/usuarios/`, y `datos/usuarios.jso
 - Cada usuario ve solo sus cuentas, registros, categorías y suscripciones.
 - Las contraseñas no se guardan, solo una huella irreversible (scrypt). Tras 5 intentos fallidos hay que esperar 30 segundos.
 - Cada IP puede hacer 10 intentos de acceso y 10 guardados por minuto. Al superarlos, la aplicación dice cuántos segundos esperar (respuesta 429). Se ajusta con las variables `LIMITE_ACCESO`, `LIMITE_FORMULARIOS` y `LIMITE_VENTANA_SEGUNDOS` antes de iniciar el servidor. La versión publicada se ajusta en Supabase: ver `PUBLICAR.md`.
-- La sesión termina al cerrarla, al reiniciar el servidor o tras 12 horas sin uso.
+- La sesión termina al cerrarla, al reiniciar el servidor tras 30 minutos sin uso o a las 12 horas.
 - **Los archivos de datos no están cifrados.** La contraseña protege el acceso desde la aplicación, pero quien pueda abrir la carpeta `datos` puede leerlos.
 - **Si olvidas la contraseña:** crea otro usuario, cierra la aplicación y copia el contenido de tu archivo anterior en el archivo del usuario nuevo, dentro de `datos/usuarios/`. En `datos/usuarios.json` está el `id` de cada uno. Si el archivo nuevo no existe, créalo con el nombre `<id>.json`.
 - Si había datos de antes de existir los usuarios, los hereda el primero que se cree. El original queda en `datos/datos-sin-usuario.json`.

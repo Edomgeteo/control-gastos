@@ -3,6 +3,9 @@ import { crearApiNube } from '../src/nube/api-nube.js';
 import { formularioAcceso } from './acceso.js';
 import { usarNube } from './api.js';
 import { SUPABASE_CLAVE_PUBLICA, SUPABASE_URL } from './configuracion-nube.js';
+import { leerMotivo } from './inactividad.js';
+
+const ESPERA_CIERRE_MS = 4000;
 
 const MENSAJES = {
   invalid_credentials: 'Correo o contraseña incorrectos.',
@@ -57,23 +60,44 @@ function cargarBiblioteca() {
   });
 }
 
-/** Prepara la sesión y devuelve la función que la cierra. */
-export async function iniciarNube(vista, alEntrar) {
+/**
+ * Prepara la sesión. `alEntrar` recibe el usuario y si acaba de identificarse; `alVencer` se llama
+ * si el servidor ya no acepta la sesión. Pone en `contexto.salir` la función que la cierra.
+ */
+export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
   // Los enlaces de los correos vuelven con su resultado en la dirección.
   // Se lee antes de crear el cliente, que la limpia.
   const enlace = new URLSearchParams(location.hash.slice(1));
   const recuperando = enlace.get('type') === 'recovery';
   const enlaceVencido = enlace.has('error');
+  const desdeEnlace = enlace.has('access_token');
   const pagina = location.origin + location.pathname;
 
   await cargarBiblioteca();
   const cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
   let usuarioId = null;
 
-  async function entrar(usuario) {
+  contexto.salir = async () => {
+    usuarioId = null;
+    // "local": cierra la sesión de este equipo y deja abiertos los demás.
+    const cierre = cliente.auth.signOut({ scope: 'local' }).catch(() => {});
+    await Promise.race([cierre, new Promise((listo) => { setTimeout(listo, ESPERA_CIERRE_MS); })]);
+    // Sin conexión, la biblioteca conserva la sesión: se borra igual de este equipo.
+    localStorage.removeItem(cliente.auth.storageKey);
+  };
+
+  async function entrar(usuario, recien = true) {
     usuarioId = usuario.id;
-    usarNube(crearApiNube(cliente, usuario.id));
-    await alEntrar({ id: usuario.id, nombre: usuario.email });
+    const api = crearApiNube(cliente, usuario.id);
+    usarNube(async (...peticion) => {
+      try {
+        return await api(...peticion);
+      } catch (error) {
+        if (error.sesionVencida) alVencer(error.message);
+        throw error;
+      }
+    });
+    await alEntrar({ id: usuario.id, nombre: usuario.email }, recien);
   }
 
   const pantallas = {
@@ -128,18 +152,12 @@ export async function iniciarNube(vista, alEntrar) {
 
   const { session } = comprobar(await cliente.auth.getSession());
   if (recuperando && session) pantallas.nueva();
-  else if (session) await entrar(session.user);
-  else pantallas.entrar(enlaceVencido ? 'El enlace ya no es válido o venció. Pide uno nuevo.' : undefined);
+  else if (session) await entrar(session.user, desdeEnlace);
+  else pantallas.entrar(enlaceVencido ? 'El enlace ya no es válido o venció. Pide uno nuevo.' : leerMotivo());
 
   // Si en otra pestaña se cierra la sesión o entra otra persona, se recarga
   // para no mostrar ni guardar datos de un usuario equivocado.
   cliente.auth.onAuthStateChange((_evento, nueva) => {
     if (usuarioId && nueva?.user.id !== usuarioId) location.reload();
   });
-
-  return async () => {
-    usuarioId = null;
-    // "local": cierra la sesión de este equipo y deja abiertos los demás.
-    comprobar(await cliente.auth.signOut({ scope: 'local' }));
-  };
 }

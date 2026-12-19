@@ -20,8 +20,9 @@ begin
     'quien', 'Configuración', 'prueba', 'Todas las tablas públicas tienen RLS', 'respuesta', coalesce('sin RLS: ' || respuesta, 'sí'));
 
   begin
-    -- Sin los disparadores de validación, para probar solo los permisos. También se deshace.
+    -- Sin la validación ni el límite de sesión, para probar solo los permisos. También se deshace.
     alter table public.datos_usuario disable trigger user;
+    drop policy if exists "sesion vigente" on public.datos_usuario; -- se prueba en pruebas-sesiones.sql
     insert into auth.users (id) values (ana), (luis), (nueva);
     insert into public.datos_usuario (usuario_id, datos, version) values (ana, '{}', 1), (luis, '{}', 1);
 

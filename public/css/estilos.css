@@ -211,6 +211,7 @@ details ol, details ul { margin: 12px 0 0; padding-left: 22px; display: grid; ga
 
 #avisos { position: fixed; inset: auto 20px calc(var(--alto-barra) + 34px) auto; display: grid; gap: 8px; z-index: 10; max-width: calc(100vw - 40px); }
 #avisos p { padding: 12px 18px; border-radius: 10px; background: var(--superficie-alta); border: 1px solid var(--azul); box-shadow: 0 8px 24px #0008; }
+#inactividad { inset: 16px 16px auto; margin: 0 auto; max-width: 480px; padding: 14px 18px; border-radius: 10px; background: var(--superficie-alta); color: inherit; border: 1px solid var(--negativo); box-shadow: 0 8px 24px #0008; }
 #avisos p.fallo { border-color: var(--negativo); }
 
 @media (max-width: 860px) {

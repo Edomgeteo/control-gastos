@@ -41,12 +41,12 @@ export function formularioAcceso(vista, { titulo, texto, campos, boton = titulo,
   formulario.querySelector('input')?.focus();
 }
 
-export function mostrarAcceso(vista, { hayUsuarios, puedeCrear }, alEntrar) {
+export function mostrarAcceso(vista, { hayUsuarios, puedeCrear, motivo }, alEntrar) {
   function dibujar(modo) {
     const { ruta, otro, ...m } = MODOS[modo];
     formularioAcceso(vista, {
       ...m,
-      texto: puedeCrear ? 'Cada usuario tiene sus propias cuentas y registros.' : 'Los usuarios se crean desde el computador.',
+      texto: motivo ?? (puedeCrear ? 'Cada usuario tiene sus propias cuentas y registros.' : 'Los usuarios se crean desde el computador.'),
       enlaces: puedeCrear ? [[otro, () => dibujar(modo === 'entrar' ? 'crear' : 'entrar')]] : [],
       alEnviar: async (valores) => {
         const { usuario } = await pedir('POST', ruta, valores);

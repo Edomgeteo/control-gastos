@@ -1,5 +1,8 @@
 // Opciones y datos iniciales. No usa Node: también funciona en el navegador.
 
+/** Minutos sin usar la aplicación antes de cerrar la sesión. */
+export const MINUTOS_SIN_USO = 30;
+
 // Valores admitidos (clave guardada -> texto mostrado).
 export const TIPOS_CUENTA = {
   ahorros: 'Cuenta de ahorros', corriente: 'Cuenta corriente', billetera: 'Billetera digital', efectivo: 'Efectivo',

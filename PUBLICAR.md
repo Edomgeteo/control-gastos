@@ -132,6 +132,27 @@ Antes de cambiar una política en producción:
 
 Si agregas una tabla, activa RLS, crea sus políticas y añade sus casos a `pruebas-rls.sql`. La prueba avisa si una tabla pública no tiene RLS, pero no conoce las reglas de las tablas nuevas.
 
+## 7. Duración de las sesiones
+
+- **Sin uso:** la aplicación se cierra a los 30 minutos y avisa un minuto antes. Si estaba cerrada, pide la contraseña al abrirla. Se cambia en `MINUTOS_SIN_USO`, en `src/configuracion/opciones.js`.
+- **Máximo:** con `supabase/sesiones.sql`, Postgres deja de aceptar una sesión a los 7 días, aunque se use a diario.
+
+El cierre por falta de uso ocurre en el navegador: protege un equipo desatendido, pero no a quien ya copió la sesión. Para eso está el máximo.
+
+Para activar el máximo:
+
+1. Publica primero la aplicación y ábrela en cada equipo para que se actualice.
+2. Ejecuta todo `supabase/sesiones.sql` en **SQL Editor**. Nadie sale en ese momento: para las sesiones abiertas, los 7 días empiezan ahí.
+3. Ejecuta todo `supabase/pruebas-sesiones.sql`. Usa usuarios ficticios y deshace todo. Las filas deben decir **bien**.
+
+Para probar con tiempos cortos usa otro proyecto de Supabase, nunca el real: `update private.sesion_regla set maximo = interval '10 minutes', desde = now();` y `MINUTOS_SIN_USO = 2`.
+
+Para desactivar el máximo:
+
+```sql
+drop policy if exists "sesion vigente" on public.datos_usuario;
+```
+
 ## Instalarla en el celular
 
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.

@@ -4,8 +4,9 @@ import { crearAcciones } from './acciones.js';
 import { mostrarAcceso } from './acceso.js';
 import { pedir, usarUsuario } from './api.js';
 import { SUPABASE_URL } from './configuracion-nube.js';
-import { avisar } from './componentes.js';
 import { esc } from './formato.js';
+import { Actividad, anotarMotivo, leerMotivo, vigilar } from './inactividad.js';
+import { MINUTOS_SIN_USO } from '../src/configuracion/opciones.js';
 import * as configuracion from './vistas/configuracion.js';
 import * as deudas from './vistas/deudas.js';
 import * as informe from './vistas/informe.js';
@@ -112,15 +113,26 @@ menu.addEventListener('click', (evento) => {
   if (evento.target.closest('a')) menu.hidePopover();
 });
 
-document.getElementById('cerrar-sesion').addEventListener('click', async () => {
+document.getElementById('cerrar-sesion').addEventListener('click', () => cerrarSesion());
+
+/** Quita los datos de la pantalla, cierra la sesión y vuelve al acceso con el motivo, si lo hay. */
+async function cerrarSesion(motivo) {
+  contexto.usuario = null;
+  turno++;
+  document.getElementById('dialogo').close();
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  for (const id of ['controles', 'barra']) document.getElementById(id).hidden = true;
+  vista.innerHTML = '<p class="suave">Cerrando sesión…</p>';
+  if (motivo) anotarMotivo(motivo); // antes de salir, por si la página se recarga entretanto
   try {
     await contexto.salir();
     // Recargar borra de la memoria los datos de este usuario.
     location.replace(location.pathname);
   } catch (error) {
-    avisar(error.message, true);
+    vista.innerHTML = `<p class="negativo">${esc(error.message)}</p>`;
   }
-});
+}
+const cerrarPorInactividad = () => cerrarSesion(`La sesión se cerró tras ${MINUTOS_SIN_USO} minutos sin uso. Entra de nuevo para continuar.`);
 
 // Al abrir la aplicación y cada vez que vuelve a la pantalla.
 const actualizar = () => buscarActualizacion(() => contexto.usuario && !document.hidden
@@ -129,9 +141,17 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && contexto.usuario) actualizar();
 });
 
-async function iniciar(usuario) {
+/** `recien` es falso si la sesión ya estaba abierta de antes. */
+async function iniciar(usuario, recien = true) {
   contexto.usuario = usuario;
   usarUsuario(usuario.id);
+  const actividad = new Actividad(usuario.id, MINUTOS_SIN_USO);
+  if (!recien && actividad.restante <= 0) return cerrarPorInactividad();
+  vigilar(actividad, {
+    alCerrar: cerrarPorInactividad,
+    // El servidor local cuenta el tiempo por su lado: así sabe que se sigue usando.
+    alUsar: SUPABASE_URL ? null : () => pedir('GET', 'sesion').catch(() => {}),
+  });
   history.replaceState({ posicion }, '');
   document.querySelectorAll('[data-usuario]').forEach((e) => { e.textContent = usuario.nombre; });
   for (const id of ['controles', 'barra']) document.getElementById(id).hidden = false;
@@ -142,11 +162,11 @@ async function iniciar(usuario) {
 try {
   if (SUPABASE_URL) {
     const { iniciarNube } = await import('./nube.js');
-    contexto.salir = await iniciarNube(vista, iniciar);
+    await iniciarNube(vista, contexto, iniciar, (motivo) => { if (contexto.usuario) cerrarSesion(motivo); });
   } else {
     const { usuario, ...opciones } = await pedir('GET', 'sesion');
-    if (usuario) await iniciar(usuario);
-    else mostrarAcceso(vista, opciones, iniciar);
+    if (usuario) await iniciar(usuario, false);
+    else mostrarAcceso(vista, { ...opciones, motivo: leerMotivo() }, (u) => iniciar(u));
   }
 } catch (error) {
   vista.innerHTML = `<p class="negativo">${esc(error.message)}</p>`;
