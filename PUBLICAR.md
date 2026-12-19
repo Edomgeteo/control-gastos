@@ -50,7 +50,51 @@ update private.limite set maximo = 20, ventana = interval '1 minute';
 - **Bájalo** si ves abuso. Un valor menor que los registros que haces seguidos te bloquearía a ti.
 - Consultar no cuenta: Supabase no permite contar las lecturas con este método. Tampoco cuentan las peticiones que la base de datos rechaza por otro motivo, por ejemplo sin haber iniciado sesión.
 
-Si algo falla, desactívalo:
+### Probar sin afectar a nadie
+
+1. **Observar.** Cuenta sin rechazar. Usa la aplicación con normalidad durante una semana:
+
+   ```sql
+   update private.limite set modo = 'observar';
+   ```
+
+2. **Elegir el límite.** `pico` es el máximo de guardados que hizo cada IP en una ventana. Pon al menos el doble del pico normal y activa el límite:
+
+   ```sql
+   select * from private.solicitudes order by pico desc;
+   update private.limite set maximo = 20, modo = 'bloquear';
+   ```
+
+   Los contadores de una IP se borran tras un día sin guardar: míralos a diario.
+
+3. **Simular un bloqueo** con 203.0.113.10, una IP reservada para ejemplos que nadie usa. Ejecútalo completo; debe terminar en el error `ip_bloqueada` y no deja nada guardado:
+
+   ```sql
+   begin;
+   select private.bloquear('203.0.113.10', interval '2 minutes', 'simulacro');
+   select set_config('request.method', 'GET', true),
+     set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', true);
+   select private.limitar_solicitudes();
+   rollback;
+   ```
+
+   Si después aparece «current transaction is aborted», ejecuta `rollback;`.
+
+### Bloquear una IP por un tiempo
+
+Impide consultar y guardar, y vence solo. La duración máxima es un día.
+
+```sql
+select private.bloquear('203.0.113.10', interval '15 minutes', 'motivo');
+select * from private.bloqueos; -- ver
+delete from private.bloqueos;   -- desbloquear a todas
+```
+
+Antes de bloquear, comprueba que no sea tu IP. Una IP de datos móviles puede ser compartida por muchas personas: usa tiempos cortos. El bloqueo no cubre la pantalla de inicio de sesión, que tiene su propio límite, pero quien entre no podrá ver ni guardar datos.
+
+### Desactivar
+
+Si algo falla:
 
 ```sql
 alter role authenticator reset pgrst.db_pre_request;

@@ -101,6 +101,16 @@ test('si se supera el límite, dice cuánto esperar y que no se guardó', async 
   await assert.rejects(api('POST', 'movimientos', gasto('2026-03-01', 1)), /Espera 42 s .* El cambio no se guardó/);
 });
 
+test('si la IP está bloqueada, muestra el mensaje al consultar y al guardar', async () => {
+  const { abrir, t } = tablaSimulada();
+  const api = abrir();
+  await api('GET', 'estado');
+  t.falla = { code: 'ip_bloqueada', message: 'Acceso bloqueado temporalmente.' };
+  for (const peticion of [['GET', 'estado'], ['POST', 'movimientos', gasto('2026-03-01', 1)]]) {
+    await assert.rejects(api(...peticion), { message: 'Acceso bloqueado temporalmente.' });
+  }
+});
+
 test('si falla la conexión avisa, no muestra el cambio y se recupera', async (c) => {
   c.mock.method(console, 'error', () => {});
   const { abrir, t } = tablaSimulada();
