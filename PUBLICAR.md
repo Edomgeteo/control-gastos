@@ -5,7 +5,7 @@ Al terminar, la aplicación se abre desde cualquier equipo en una dirección `ht
 ## 1. Supabase
 
 1. En <https://supabase.com/dashboard>, crea un proyecto. Guarda la contraseña de la base de datos; la aplicación no la usa.
-2. Abre **SQL Editor**, pega todo el contenido de `supabase/esquema.sql` y pulsa **Run**.
+2. Abre **SQL Editor**, pega todo el contenido de `supabase/esquema.sql` y pulsa **Run**. Haz lo mismo con `supabase/validacion.sql`.
 3. En **Project Settings > API Keys**, copia la clave **publishable** (o **anon**). La URL del proyecto tiene la forma `https://xxxx.supabase.co`.
 4. Escribe ambos valores en `public/js/configuracion-nube.js`.
 
@@ -102,6 +102,21 @@ notify pgrst, 'reload config';
 ```
 
 La aplicación no usa IA. Si algún día se agrega, la clave no puede ir en el navegador: la llamada debe pasar por una función del servidor (Supabase Edge Function) con límite por usuario y tope de gasto.
+
+## 5. Validación en el servidor
+
+La aplicación valida en el navegador para avisar al instante, pero alguien podría enviar peticiones sin pasar por ella. Con `supabase/validacion.sql`, Postgres revisa cada guardado y rechaza montos, fechas, cuentas o pagos que no cumplan las reglas.
+
+1. En **SQL Editor**, ejecuta todo `supabase/validacion.sql`. Antes comprueba tus datos guardados; si alguno no cumple, muestra el motivo y no instala nada.
+2. Ejecuta todo `supabase/pruebas.sql`. Imita 28 peticiones, casi todas manipuladas, con usuarios ficticios que se deshacen al terminar. Todas las filas deben decir **bien**.
+
+Para desactivarla:
+
+```sql
+drop trigger if exists validar_datos on public.datos_usuario;
+```
+
+Las reglas están en dos lugares. Si cambias `src/modelos`, las opciones o la versión de los datos, actualiza también `validacion.sql` y ejecútalo en Supabase **antes** de publicar. Una prueba automática avisa si faltan opciones o no coincide la versión.
 
 ## Instalarla en el celular
 

@@ -9,6 +9,7 @@ const FILA_REPETIDA = '23505';
 // Códigos de supabase/limites.sql.
 const LIMITE_SUPERADO = 'limite_solicitudes';
 const IP_BLOQUEADA = 'ip_bloqueada';
+const DATOS_INVALIDOS = 'datos_invalidos'; // ver supabase/validacion.sql
 
 /**
  * `cliente` es el cliente de Supabase y `usuarioId`, el dueño de los datos.
@@ -70,6 +71,7 @@ export function crearApiNube(cliente, usuarioId, hoy) {
 
 function traducir(error, mensaje) {
   if (error.code === LIMITE_SUPERADO) return new Error(`${error.message} El cambio no se guardó.`);
+  if (error.code === DATOS_INVALIDOS) return new Error(`El servidor rechazó el cambio y no se guardó. ${error.message}`);
   if (error.code === IP_BLOQUEADA) return new Error(error.message);
   console.error(error);
   const sinConexion = /fetch|network|load failed/i.test(error.message ?? '');
