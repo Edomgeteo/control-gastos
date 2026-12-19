@@ -38,6 +38,9 @@ export function crearApi(almacen, hoy = hoyLocal) {
       opciones: { tiposCuenta: TIPOS_CUENTA, colores: COLORES, tiposIngreso: TIPOS_INGRESO, periodicidades: PERIODICIDADES },
     }),
 
+    // Los datos tal como se guardan, sin cálculos: sirven para recuperarlos.
+    'GET copia': () => structuredClone(almacen.datos),
+
     // --- Movimientos ---
     'POST movimientos': ({ cuerpo }) => almacen.modificar((d) => {
       const nuevo = construirMovimiento(cuerpo, d, hoy());

@@ -1,6 +1,6 @@
 // Acciones del usuario: abren formularios y envían los cambios al servidor.
 import { pedir } from './api.js';
-import { EFECTIVO, abrirFormulario, avisar, confirmar, esCredito, esRetiro, nombreDe } from './componentes.js';
+import { EFECTIVO, abrirFormulario, avisar, confirmar, descargar, esCredito, esRetiro, nombreDe } from './componentes.js';
 import { fecha, fechaHora, miles, pesos } from './formato.js';
 
 /** Campos de fecha y hora; en un registro nuevo proponen el momento actual. */
@@ -303,6 +303,15 @@ export function crearAcciones(contexto) {
     'editar-debito': (id) => formularioDebito(buscar('tarjetasDebito', id)),
     'borrar-debito': (id) => confirmar('¿Borrar esta tarjeta?', buscar('tarjetasDebito', id).nombre,
       () => guardar('DELETE', `tarjetas-debito/${id}`, null, 'Tarjeta borrada.')),
+    'descargar-copia': async () => {
+      try {
+        const datos = await pedir('GET', 'copia');
+        descargar(JSON.stringify(datos, null, 2), 'application/json', `control-gastos-copia-${contexto.estado.hoy}.json`);
+        avisar('Copia creada. Búscala en tus descargas.');
+      } catch (error) {
+        avisar(error.message, true);
+      }
+    },
     'editar-salario': () => abrirFormulario({
       titulo: 'Salario base',
       campos: [{ nombre: 'salario', etiqueta: 'Salario en pesos', tipo: 'monto', valor: contexto.estado.valoresBase.salario,

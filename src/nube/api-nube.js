@@ -43,8 +43,8 @@ export function crearApiNube(cliente, usuarioId, hoy) {
   }
 
   async function atender(metodo, ruta, cuerpo) {
-    // Pedir el estado siempre trae lo último, por si se registró algo en otro equipo.
-    if (!fila || (metodo === 'GET' && ruta === 'estado')) await leer();
+    // Pedir el estado o una copia siempre trae lo último, por si se registró algo en otro equipo.
+    if (!fila || (metodo === 'GET' && ['estado', 'copia'].includes(ruta))) await leer();
 
     for (let intento = 0; intento < INTENTOS; intento++) {
       let cambio = false;

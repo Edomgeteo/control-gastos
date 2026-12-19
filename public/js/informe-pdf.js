@@ -1,5 +1,5 @@
 // Arma y descarga el informe en PDF con los mismos datos que muestra la pantalla.
-import { EFECTIVO, cuentasDe, detalleMovimiento, esCredito, esRetiro, ordenar } from './componentes.js';
+import { EFECTIVO, cuentasDe, descargar, detalleMovimiento, esCredito, esRetiro, ordenar } from './componentes.js';
 import { conSigno, fecha, hora, periodo, pesos } from './formato.js';
 import { Pdf } from './pdf.js';
 
@@ -103,12 +103,5 @@ export function crearPdf(r, estado) {
 
 export function descargarPdf(r, estado) {
   const cuando = { dia: r.desde, semana: `${r.desde}-a-${r.hasta}`, mes: r.desde.slice(0, 7) }[r.tipo];
-  const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(new Blob([crearPdf(r, estado)], { type: 'application/pdf' }));
-  enlace.download = `informe-${r.tipo}-${cuando}.pdf`;
-  document.body.append(enlace);
-  enlace.click();
-  enlace.remove();
-  // Algunos celulares tardan en empezar la descarga.
-  setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
+  descargar(crearPdf(r, estado), 'application/pdf', `informe-${r.tipo}-${cuando}.pdf`);
 }

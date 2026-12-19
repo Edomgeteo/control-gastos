@@ -45,7 +45,7 @@ El laptop guarda los datos y el celular entra por el mismo Wi-Fi, así que ambos
 
 Cada usuario tiene su propio archivo en `datos/usuarios/`, y `datos/usuarios.json` indica a quién pertenece cada uno. Antes de cada cambio se guarda una copia del estado anterior con la extensión `.bak`.
 
-- **Copia de seguridad:** copia la carpeta `datos`.
+- **Copia de seguridad:** copia la carpeta `datos`, o usa **Configuración > Todos los registros > Descargar copia**. Para recuperarla, cierra la aplicación y reemplaza con ella tu archivo en `datos/usuarios/`.
 - **Recuperación:** si la aplicación avisa que el archivo está dañado, reemplázalo por su copia `.bak`.
 - Abre la aplicación una sola vez: dos servidores con el mismo archivo se sobrescribirían los cambios.
 

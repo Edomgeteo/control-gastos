@@ -17,7 +17,9 @@ function valores(estado) {
 }
 
 function registros(estado) {
-  return `<section class="tarjeta"><header><h2>Movimientos (${estado.movimientos.length})</h2></header>${tablaMovimientos(estado.movimientos, estado)}</section>
+  return `<section class="tarjeta"><header><div><h2>Copia de seguridad</h2><p class="suave">Descarga un archivo con todos tus datos. No lleva contraseña: guárdalo en un lugar privado.</p></div>
+      <button class="boton chico" data-accion="descargar-copia">Descargar copia</button></header></section>
+    <section class="tarjeta"><header><h2>Movimientos (${estado.movimientos.length})</h2></header>${tablaMovimientos(estado.movimientos, estado)}</section>
     <section class="tarjeta"><header><h2>Suscripciones (${estado.suscripciones.length})</h2></header>${tablaSuscripciones(estado)}</section>`;
 }
 

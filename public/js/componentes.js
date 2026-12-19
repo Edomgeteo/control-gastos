@@ -11,6 +11,18 @@ export function avisar(texto, fallo = false) {
   setTimeout(() => p.remove(), fallo ? 7000 : 3500);
 }
 
+/** Guarda un archivo creado en este equipo. No se envía a ningún servicio. */
+export function descargar(contenido, tipo, nombre) {
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  enlace.download = nombre;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  // Algunos celulares tardan en empezar la descarga.
+  setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
+}
+
 export const opciones = (pares, elegida) => pares
   .map(([valor, texto]) => `<option value="${esc(valor)}" ${valor === elegida ? 'selected' : ''}>${esc(texto)}</option>`)
   .join('');

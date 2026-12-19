@@ -183,5 +183,15 @@ La aplicación instalada también necesita internet. Se actualiza sola al abrirl
 ## Mantenimiento
 
 - **Pausa:** el plan gratis pausa los proyectos tras cerca de una semana sin uso. Se reactivan desde el panel de Supabase.
-- **Copias:** el plan gratis no incluye copias automáticas. Descarga de vez en cuando la tabla `datos_usuario` desde **Table Editor**.
+- **Copias:** el plan gratis no incluye copias automáticas. Una vez al mes, usa **Configuración > Todos los registros > Descargar copia** en la aplicación. El archivo no lleva contraseña: guárdalo en un lugar privado.
+- **Recuperar una copia:** reemplaza **todos** los datos actuales de esa persona. Descarga antes una copia de lo que hay. Después ejecuta en **SQL Editor**, con tu correo y el contenido completo del archivo:
+
+  ```sql
+  insert into public.datos_usuario as d (usuario_id, datos, version)
+  select id, $copia$ PEGA AQUÍ EL ARCHIVO $copia$::jsonb, 1 from auth.users where email = 'TU CORREO'
+  on conflict (usuario_id) do update set datos = excluded.datos, version = d.version + 1, actualizado = now()
+  returning version, coalesce(private.problema(datos), 'copia válida') as resultado;
+  ```
+
+  Debe mostrar una fila con **copia válida**.
 - **Biblioteca incluida:** `public/js/externo/supabase.js` es `@supabase/supabase-js` 2.120.1 (licencia MIT), sin modificar.
