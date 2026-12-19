@@ -11,7 +11,7 @@
 --   select private.bloquear('203.0.113.10', interval '15 minutes', 'motivo');
 -- DESBLOQUEAR:
 --   delete from private.bloqueos;
--- DESACTIVAR:
+-- DESACTIVAR (también apaga origenes.sql):
 --   alter role authenticator reset pgrst.db_pre_request;
 --   notify pgrst, 'reload config';
 
@@ -160,5 +160,12 @@ revoke all on function private.limitar_solicitudes(), private.normalizar_ip(text
 grant usage on schema private to anon, authenticated, service_role;
 grant execute on function private.limitar_solicitudes() to anon, authenticated, service_role;
 
-alter role authenticator set pgrst.db_pre_request = 'private.limitar_solicitudes';
+-- Solo puede haber una función previa. Si origenes.sql está instalado, la suya ya llama a esta.
+do $$
+begin
+  execute format('alter role authenticator set pgrst.db_pre_request = %L',
+    case when to_regprocedure('private.comprobar_origen()') is null
+      then 'private.limitar_solicitudes' else 'private.comprobar_origen' end);
+end;
+$$;
 notify pgrst, 'reload config';

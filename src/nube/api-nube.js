@@ -9,6 +9,7 @@ const FILA_REPETIDA = '23505';
 // Códigos de supabase/limites.sql.
 const LIMITE_SUPERADO = 'limite_solicitudes';
 const IP_BLOQUEADA = 'ip_bloqueada';
+const ORIGEN_NO_PERMITIDO = 'origen_no_permitido'; // ver supabase/origenes.sql
 const DATOS_INVALIDOS = 'datos_invalidos'; // ver supabase/validacion.sql
 const SESION_VENCIDA = 'sesion_vencida'; // ver supabase/sesiones.sql
 
@@ -74,7 +75,7 @@ function traducir(error, mensaje) {
   if (error.code === LIMITE_SUPERADO) return new Error(`${error.message} El cambio no se guardó.`);
   if (error.code === DATOS_INVALIDOS) return new Error(`El servidor rechazó el cambio y no se guardó. ${error.message}`);
   if (error.code === SESION_VENCIDA) return Object.assign(new Error(error.message), { sesionVencida: true });
-  if (error.code === IP_BLOQUEADA) return new Error(error.message);
+  if ([IP_BLOQUEADA, ORIGEN_NO_PERMITIDO].includes(error.code)) return new Error(error.message);
   console.error(error);
   const sinConexion = /fetch|network|load failed/i.test(error.message ?? '');
   return new Error(sinConexion ? `Sin conexión a internet. ${mensaje}` : mensaje);

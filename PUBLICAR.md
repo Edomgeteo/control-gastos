@@ -94,7 +94,7 @@ Antes de bloquear, comprueba que no sea tu IP. Una IP de datos móviles puede se
 
 ### Desactivar
 
-Si algo falla:
+Si algo falla (esto también apaga la restricción de orígenes de la sección 8):
 
 ```sql
 alter role authenticator reset pgrst.db_pre_request;
@@ -152,6 +152,26 @@ Para desactivar el máximo:
 ```sql
 drop policy if exists "sesion vigente" on public.datos_usuario;
 ```
+
+## 8. Páginas que pueden usar la API (CORS)
+
+Supabase responde a cualquier página web y no ofrece un ajuste documentado para limitarlo. `supabase/origenes.sql` rechaza en Postgres las peticiones de datos que no vengan de la página publicada o de `localhost:3000`.
+
+1. Ejecuta todo `supabase/origenes.sql` en **SQL Editor**.
+2. En el laptop, ejecuta `node supabase/pruebas-origenes.mjs`. Todas las líneas deben decir **bien**.
+3. Abre la aplicación, registra un gasto y confirma que se guarda.
+
+Si cambias de dominio, agrégalo **antes** de publicar ahí, sin barra final ni carpeta:
+
+```sql
+insert into private.origenes values ('https://mi-dominio.com');
+```
+
+Para desactivarlo, vacía la lista: `delete from private.origenes;`
+
+- El origen no incluye la carpeta: cualquier página publicada en `edomgeteo.github.io` cuenta como permitida.
+- Un programa que no sea un navegador puede inventar el origen. Los datos los protegen el inicio de sesión y las políticas RLS; esto es una capa más.
+- No cubre el inicio de sesión, que Supabase atiende aparte.
 
 ## Instalarla en el celular
 
