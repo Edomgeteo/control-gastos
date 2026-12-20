@@ -306,8 +306,8 @@ export function crearAcciones(contexto) {
     'descargar-copia': async () => {
       try {
         const datos = await pedir('GET', 'copia');
-        descargar(JSON.stringify(datos, null, 2), 'application/json', `control-gastos-copia-${contexto.estado.hoy}.json`);
-        avisar('Copia creada. Búscala en tus descargas.');
+        const enDescargas = await descargar(JSON.stringify(datos, null, 2), 'application/json', `control-gastos-copia-${contexto.estado.hoy}.json`);
+        if (enDescargas) avisar('Copia creada. Búscala en tus descargas.');
       } catch (error) {
         avisar(error.message, true);
       }

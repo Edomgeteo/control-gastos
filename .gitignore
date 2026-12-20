@@ -8,3 +8,13 @@ node_modules/
 !.env.example
 *.pem
 *.key
+
+# Aplicación Android: la clave de firma y lo que se genera al compilar
+*.p12
+*.jks
+*.keystore
+APK_CLAVE*
+APK_FIRMA*
+android/.gradle/
+android/**/build/
+android/local.properties

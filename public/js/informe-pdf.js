@@ -101,7 +101,8 @@ export function crearPdf(r, estado) {
   return pdf.terminar(`Generado el ${fecha(estado.hoy)}`);
 }
 
+/** Devuelve lo mismo que `descargar`. */
 export function descargarPdf(r, estado) {
   const cuando = { dia: r.desde, semana: `${r.desde}-a-${r.hasta}`, mes: r.desde.slice(0, 7) }[r.tipo];
-  descargar(crearPdf(r, estado), 'application/pdf', `informe-${r.tipo}-${cuando}.pdf`);
+  return descargar(crearPdf(r, estado), 'application/pdf', `informe-${r.tipo}-${cuando}.pdf`);
 }

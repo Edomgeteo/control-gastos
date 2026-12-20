@@ -146,10 +146,9 @@ export function conectar(vista, redibujar, estado) {
     elegida = boton.dataset.mover === '1' ? mover(actual.hasta, 1) : mover(actual.desde, -1);
     cambiar(`[data-mover="${boton.dataset.mover}"]`);
   }));
-  vista.querySelector('#descargar-pdf').addEventListener('click', () => {
+  vista.querySelector('#descargar-pdf').addEventListener('click', async () => {
     try {
-      descargarPdf(actual, estado);
-      avisar('Informe en PDF creado. Búscalo en tus descargas.');
+      if (await descargarPdf(actual, estado)) avisar('Informe en PDF creado. Búscalo en tus descargas.');
     } catch (error) {
       console.error(error);
       avisar('No se pudo crear el PDF.', true);

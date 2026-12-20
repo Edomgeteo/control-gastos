@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace = 'io.github.edomgeteo.controlgastos'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.edomgeteo.controlgastos' // no cambiar: Android la vería como otra aplicación
+        minSdk = 26 // Android 8
+        targetSdk = 35
+        versionCode = (System.getenv('APK_NUMERO') ?: '1').toInteger()
+        versionName = "1.${versionCode}"
+    }
+
+    // La firma llega desde los secretos de GitHub; nunca está en el proyecto.
+    def firma = System.getenv('APK_FIRMA_ARCHIVO')
+    if (firma) {
+        signingConfigs {
+            publicada {
+                storeFile = file(firma)
+                storeType = 'PKCS12'
+                storePassword = System.getenv('APK_CLAVE')
+                keyAlias = 'control-gastos'
+                keyPassword = System.getenv('APK_CLAVE')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Se instala al lado de la definitiva, sin reemplazarla.
+            applicationIdSuffix = '.prueba'
+            resValue 'string', 'nombre', 'Gastos (prueba)'
+        }
+        release {
+            resValue 'string', 'nombre', 'Gastos'
+            if (firma) signingConfig = signingConfigs.publicada
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }

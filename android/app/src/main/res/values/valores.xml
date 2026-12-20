@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#081225</color>
+    <color name="barra">#0B1830</color>
+    <color name="icono_fondo">#1B3561</color>
+    <string name="sin_conexion">No se pudo abrir la aplicación.\nRevisa tu conexión a internet.</string>
+    <string name="reintentar">Reintentar</string>
+    <string name="guardado">Archivo guardado</string>
+    <string name="no_guardado">No se pudo guardar el archivo. Inténtalo de nuevo.</string>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/barra</item>
+        <item name="android:statusBarColor">@color/barra</item>
+        <item name="android:navigationBarColor">@color/barra</item>
+    </style>
+</resources>

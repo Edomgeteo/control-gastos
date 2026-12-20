@@ -11,16 +11,28 @@ export function avisar(texto, fallo = false) {
   setTimeout(() => p.remove(), fallo ? 7000 : 3500);
 }
 
-/** Guarda un archivo creado en este equipo. No se envía a ningún servicio. */
-export function descargar(contenido, tipo, nombre) {
+/**
+ * Guarda un archivo creado en este equipo. No se envía a ningún servicio.
+ * Devuelve false en la aplicación Android: allí se elige dónde guardarlo y ella misma avisa.
+ */
+export async function descargar(contenido, tipo, nombre) {
+  const archivo = new Blob([contenido], { type: tipo });
+  if (window.AppAndroid) {
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    let binario = '';
+    for (let i = 0; i < bytes.length; i += 8192) binario += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    window.AppAndroid.guardar(nombre, tipo, btoa(binario));
+    return false;
+  }
   const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  enlace.href = URL.createObjectURL(archivo);
   enlace.download = nombre;
   document.body.append(enlace);
   enlace.click();
   enlace.remove();
   // Algunos celulares tardan en empezar la descarga.
   setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
+  return true;
 }
 
 export const opciones = (pares, elegida) => pares

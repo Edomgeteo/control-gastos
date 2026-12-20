@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android solo muestra el centro (72 de 108): el margen evita que recorte el dibujo. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/icono_imagen"
+    android:inset="16.67%" />

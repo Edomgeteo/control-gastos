@@ -173,7 +173,31 @@ Para desactivarlo, vacía la lista: `delete from private.origenes;`
 - Un programa que no sea un navegador puede inventar el origen. Los datos los protegen el inicio de sesión y las políticas RLS; esto es una capa más.
 - No cubre el inicio de sesión, que Supabase atiende aparte.
 
-## Instalarla en el celular
+## 9. Aplicación para Android (APK)
+
+La carpeta `android/` contiene una aplicación pequeña que muestra la página publicada en su propia ventana. Las mejoras de la página llegan solas; solo hace falta un APK nuevo si cambia `android/`.
+
+- Solo abre la página publicada y no acepta conexiones inseguras. Su único permiso es usar internet.
+- Los PDF y las copias se guardan donde elijas.
+- La sesión no se incluye en las copias automáticas de Android.
+
+**Crear la firma (una sola vez).** En PowerShell, desde la carpeta del proyecto:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" android/crear-firma.sh
+```
+
+Crea `Documents\Firma control-gastos`. Guarda una copia privada: **sin esa clave no se puede actualizar el APK instalado**.
+
+**Guardar los secretos.** En GitHub, **Settings > Environments > New environment**, crea `firma-apk` y limítalo a la rama `main` en **Deployment branches**. Agrega ahí dos secretos con el contenido de los archivos del mismo nombre: `APK_FIRMA_BASE64` y `APK_CLAVE`.
+
+**Fabricar el APK.** **Actions > APK > Run workflow**, en `main`. Queda en **Releases**.
+
+**Instalarlo.** Descarga `control-gastos.apk` en el celular, ábrelo y permite instalar desde esa fuente cuando Android lo pida.
+
+**Deshacerlo.** Desinstala la aplicación. Los datos siguen en Supabase y la página sigue funcionando.
+
+## Instalarla en el celular sin APK
 
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.
 - **iPhone (Safari):** Compartir > **Agregar a inicio**.
