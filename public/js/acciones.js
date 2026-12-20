@@ -30,8 +30,8 @@ const formasDePago = (estado, { debito = true } = {}) => [
 /** `contexto.estado` son los datos actuales; `contexto.recargar` vuelve a pedirlos. */
 export function crearAcciones(contexto) {
   const guardar = async (metodo, ruta, cuerpo, mensaje) => {
-    await pedir(metodo, ruta, cuerpo);
-    avisar(mensaje);
+    const resultado = await pedir(metodo, ruta, cuerpo);
+    avisar(resultado?.pendiente ? 'Guardado en este equipo. Se enviará cuando haya conexión.' : mensaje);
     // El cambio ya se guardó: un fallo al refrescar no debe invitar a repetirlo.
     await contexto.recargar().catch((e) => avisar(e.message, true));
   };
@@ -277,6 +277,9 @@ export function crearAcciones(contexto) {
         `${pesos(m.monto)} del ${fechaHora(m)}${m.descripcion ? ` (${m.descripcion})` : ''}. Los saldos se recalcularán.`,
         () => guardar('DELETE', `movimientos/${id}`, null, 'Registro borrado.'));
     },
+    'reintentar-envio': () => contexto.recargar().catch((e) => avisar(e.message, true)),
+    'descartar-pendiente': (id) => confirmar('¿Borrar este registro sin enviar?', 'Solo está en este equipo.',
+      () => guardar('DELETE', `movimientos/${id}`, null, 'Registro borrado.')),
     'nueva-suscripcion': () => formularioSuscripcion(),
     'editar-suscripcion': (id) => formularioSuscripcion(buscar('suscripciones', id)),
     'borrar-suscripcion': (id) => confirmar('¿Borrar esta suscripción?', buscar('suscripciones', id).nombre,

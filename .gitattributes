@@ -1,2 +1,3 @@
 # Con saltos de línea de Windows, bash no puede ejecutarlos
 *.sh text eol=lf
+*.sql text eol=lf

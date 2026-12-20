@@ -35,6 +35,7 @@ jobs:
           rm _sitio/src/api/acceso.js _sitio/src/configuracion/configuracion.js _sitio/src/configuracion/red.js
           # La aplicación compara este archivo para saber si hay una versión nueva.
           echo "$GITHUB_SHA" > _sitio/version.txt
+          node herramientas/preparar-sin-conexion.mjs _sitio "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _sitio

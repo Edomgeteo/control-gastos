@@ -202,7 +202,27 @@ Crea `Documents\Firma control-gastos`. Guarda una copia privada: **sin esa clave
 - **Android (Chrome):** menú ⋮ > **Agregar a la pantalla principal** > **Instalar**.
 - **iPhone (Safari):** Compartir > **Agregar a inicio**.
 
-La aplicación instalada también necesita internet. Se actualiza sola al abrirla o al volver a ella.
+Se actualiza sola al abrirla o al volver a ella.
+
+## Usarla sin internet
+
+Después de abrirla una vez con señal, se puede abrir sin ella. Muestra los últimos datos vistos y permite registrar gastos, ingresos, transferencias y retiros. Se envían solos al volver la señal, y cada uno se guarda una sola vez. Los demás cambios y las copias de seguridad necesitan internet.
+
+- **Qué queda en el equipo:** los últimos datos vistos y lo pendiente de enviar, sin cifrado propio. Protege el celular con bloqueo de pantalla.
+- **Al cerrarse por falta de uso:** se borran los saldos y registros. Se conservan lo pendiente y los nombres de cuentas y categorías, para poder anotar sin entrar. Nunca se envía nada sin iniciar sesión.
+- **Al cerrar sesión a mano:** se borra todo. Si hay pendientes, antes avisa.
+- **Pendientes:** se pierden si se desinstala la aplicación o se borran sus datos antes de enviarlos.
+- **Desactivarlo:** reemplaza `public/sw.js` por estas líneas y publica. Los pendientes se siguen enviando.
+
+  ```js
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (e) => e.waitUntil((async () => {
+    for (const c of await caches.keys()) await caches.delete(c);
+    await self.registration.unregister();
+  })()));
+  ```
+
+  Quita también la línea de `preparar-sin-conexion.mjs` en `.github/workflows/publicar.yml`.
 
 ## Mantenimiento
 

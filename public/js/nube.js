@@ -1,11 +1,14 @@
 // Versión en la nube: inicio de sesión con Supabase.
 import { crearApiNube } from '../src/nube/api-nube.js';
+import { crearApiAnotar, crearApiSinConexion, puedeAnotar } from '../src/nube/sin-conexion.js';
 import { formularioAcceso } from './acceso.js';
 import { usarNube } from './api.js';
 import { SUPABASE_CLAVE_PUBLICA, SUPABASE_URL } from './configuracion-nube.js';
 import { leerMotivo } from './inactividad.js';
+import { hayRed } from './sin-conexion.js';
 
 const ESPERA_CIERRE_MS = 4000;
+const ESPERA_PETICION_MS = 12_000; // con mala señal, es mejor dejarlo pendiente que esperar sin fin
 
 const MENSAJES = {
   invalid_credentials: 'Correo o contraseña incorrectos.',
@@ -62,9 +65,10 @@ function cargarBiblioteca() {
 
 /**
  * Prepara la sesión. `alEntrar` recibe el usuario y si acaba de identificarse; `alVencer` se llama
- * si el servidor ya no acepta la sesión. Pone en `contexto.salir` la función que la cierra.
+ * si el servidor ya no acepta la sesión y `alAnotar`, para registrar sin haber entrado.
+ * Pone en `contexto.salir` la función que cierra la sesión.
  */
-export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
+export async function iniciarNube(vista, contexto, alEntrar, alVencer, alAnotar) {
   // Los enlaces de los correos vuelven con su resultado en la dirección.
   // Se lee antes de crear el cliente, que la limpia.
   const enlace = new URLSearchParams(location.hash.slice(1));
@@ -74,11 +78,24 @@ export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
   const pagina = location.origin + location.pathname;
 
   await cargarBiblioteca();
-  const cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
+  const cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA, {
+    global: { fetch: (url, o) => fetch(url, { ...o, signal: o?.signal ?? AbortSignal.timeout(ESPERA_PETICION_MS) }) },
+  });
   let usuarioId = null;
+  let apiActual = null;
+  /** Usuario de la sesión guardada en este equipo, aunque no se pueda renovar sin internet. */
+  const usuarioGuardado = () => {
+    try {
+      return JSON.parse(localStorage.getItem(cliente.auth.storageKey))?.user ?? null;
+    } catch {
+      return null;
+    }
+  };
 
-  contexto.salir = async () => {
+  // Con `olvidar` también se borra lo que faltaba por enviar.
+  contexto.salir = async (olvidar = false) => {
     usuarioId = null;
+    apiActual?.cerrar(olvidar);
     // "local": cierra la sesión de este equipo y deja abiertos los demás.
     const cierre = cliente.auth.signOut({ scope: 'local' }).catch(() => {});
     await Promise.race([cierre, new Promise((listo) => { setTimeout(listo, ESPERA_CIERRE_MS); })]);
@@ -88,7 +105,9 @@ export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
 
   async function entrar(usuario, recien = true) {
     usuarioId = usuario.id;
-    const api = crearApiNube(cliente, usuario.id);
+    const api = crearApiSinConexion((alActualizar) => crearApiNube(cliente, usuario.id, undefined, alActualizar),
+      { almacen: localStorage, usuarioId: usuario.id, hayRed });
+    apiActual = api;
     usarNube(async (...peticion) => {
       try {
         return await api(...peticion);
@@ -105,7 +124,13 @@ export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
       titulo: 'Iniciar sesión',
       texto,
       campos: [CORREO, { nombre: 'contrasena', etiqueta: 'Contraseña', tipo: 'password', autocompletar: 'current-password' }],
-      enlaces: [['Aún no tengo usuario', () => pantallas.crear()], ['Olvidé mi contraseña', () => pantallas.recuperar()]],
+      enlaces: [
+        ...(puedeAnotar(localStorage) ? [['Anotar sin internet', () => {
+          usarNube(crearApiAnotar(localStorage));
+          alAnotar(() => pantallas.entrar());
+        }]] : []),
+        ['Aún no tengo usuario', () => pantallas.crear()], ['Olvidé mi contraseña', () => pantallas.recuperar()],
+      ],
       alEnviar: async (v) => {
         validar(v);
         const { user } = comprobar(await cliente.auth.signInWithPassword({ email: v.correo.trim(), password: v.contrasena }));
@@ -150,7 +175,10 @@ export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
     }),
   };
 
-  const { session } = comprobar(await cliente.auth.getSession());
+  // Sin internet no se puede renovar la sesión: se confía en la guardada, que solo abre la copia local.
+  const guardado = usuarioGuardado();
+  const { session } = guardado && !await hayRed()
+    ? { session: { user: guardado } } : comprobar(await cliente.auth.getSession());
   if (recuperando && session) pantallas.nueva();
   else if (session) await entrar(session.user, desdeEnlace);
   else pantallas.entrar(enlaceVencido ? 'El enlace ya no es válido o venció. Pide uno nuevo.' : leerMotivo());
@@ -158,6 +186,8 @@ export async function iniciarNube(vista, contexto, alEntrar, alVencer) {
   // Si en otra pestaña se cierra la sesión o entra otra persona, se recarga
   // para no mostrar ni guardar datos de un usuario equivocado.
   cliente.auth.onAuthStateChange((_evento, nueva) => {
-    if (usuarioId && nueva?.user.id !== usuarioId) location.reload();
+    // Sin internet llega una sesión vacía, pero la guardada sigue ahí.
+    const id = nueva?.user.id ?? usuarioGuardado()?.id;
+    if (usuarioId && id !== usuarioId) location.reload();
   });
 }

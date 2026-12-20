@@ -204,13 +204,13 @@ export function tablaMovimientos(movimientos, estado, { editable = true } = {}) 
   if (!movimientos.length) return '<p class="vacio">No hay registros para mostrar.</p>';
   const filas = ordenar(movimientos).map((m) => `<tr>
     <td class="fecha">${fecha(m.fecha)}${m.hora ? `<br><span class="suave pequeno">${hora(m.hora)}</span>` : ''}</td>
-    <td><span class="etiqueta">${esRetiro(m) ? 'Retiro' : TIPO[m.tipo]}</span></td>
+    <td><span class="etiqueta">${esRetiro(m) ? 'Retiro' : TIPO[m.tipo]}</span>${m.pendiente ? '<br><span class="suave pequeno">Sin enviar</span>' : ''}</td>
     <td class="descripcion">${esc(m.descripcion) || '<span class="suave">Sin descripción</span>'}</td>
     <td>${esc(detalleMovimiento(m, estado))}</td>
     <td>${cuentaMovimiento(m, estado)}</td>
     <td class="num">${montoMovimiento(m, estado)}</td>
     ${editable ? `<td><div class="fila">
-      <button class="boton neutro chico" data-accion="editar-movimiento" data-id="${esc(m.id)}">Editar</button>
+      ${m.pendiente ? '' : `<button class="boton neutro chico" data-accion="editar-movimiento" data-id="${esc(m.id)}">Editar</button>`}
       <button class="boton neutro chico" data-accion="borrar-movimiento" data-id="${esc(m.id)}">Borrar</button></div></td>` : ''}
   </tr>`).join('');
   return `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Detalle</th>

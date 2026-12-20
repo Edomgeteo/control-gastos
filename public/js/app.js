@@ -4,8 +4,10 @@ import { crearAcciones } from './acciones.js';
 import { mostrarAcceso } from './acceso.js';
 import { pedir, usarUsuario } from './api.js';
 import { SUPABASE_URL } from './configuracion-nube.js';
+import { confirmar } from './componentes.js';
 import { esc } from './formato.js';
 import { Actividad, anotarMotivo, leerMotivo, vigilar } from './inactividad.js';
+import { avisoConexion, dibujarAnotar } from './sin-conexion.js';
 import { MINUTOS_SIN_USO } from '../src/configuracion/opciones.js';
 import * as configuracion from './vistas/configuracion.js';
 import * as deudas from './vistas/deudas.js';
@@ -60,7 +62,7 @@ async function dibujar() {
   document.title = `${titulo} · Control de gastos`;
   const html = await modulo.dibujar(contexto.estado);
   if (mio !== turno) return;
-  vista.innerHTML = html;
+  vista.innerHTML = avisoConexion(contexto.estado) + html;
   modulo.conectar?.(vista, dibujar, contexto.estado);
 }
 
@@ -113,7 +115,13 @@ menu.addEventListener('click', (evento) => {
   if (evento.target.closest('a')) menu.hidePopover();
 });
 
-document.getElementById('cerrar-sesion').addEventListener('click', () => cerrarSesion());
+document.getElementById('cerrar-sesion').addEventListener('click', () => {
+  const sinEnviar = contexto.estado?.conexion?.pendientes.length;
+  if (!sinEnviar) return cerrarSesion();
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  confirmar(`¿Cerrar sesión y borrar lo que falta por enviar (${sinEnviar})?`,
+    'Esos registros solo están en este equipo. Si quieres conservarlos, cancela y espera a tener señal.', () => cerrarSesion());
+});
 
 /** Quita los datos de la pantalla, cierra la sesión y vuelve al acceso con el motivo, si lo hay. */
 async function cerrarSesion(motivo) {
@@ -125,7 +133,8 @@ async function cerrarSesion(motivo) {
   vista.innerHTML = '<p class="suave">Cerrando sesión…</p>';
   if (motivo) anotarMotivo(motivo); // antes de salir, por si la página se recarga entretanto
   try {
-    await contexto.salir();
+    // Si se cierra sola, lo pendiente se conserva y se envía al volver a entrar.
+    await contexto.salir(!motivo);
     // Recargar borra de la memoria los datos de este usuario.
     location.replace(location.pathname);
   } catch (error) {
@@ -134,16 +143,28 @@ async function cerrarSesion(motivo) {
 }
 const cerrarPorInactividad = () => cerrarSesion(`La sesión se cerró tras ${MINUTOS_SIN_USO} minutos sin uso. Entra de nuevo para continuar.`);
 
+const sinInterrumpir = () => contexto.usuario && !document.hidden
+  && !document.getElementById('dialogo').open && !document.activeElement?.matches('input, select');
+
+// Envía lo pendiente y trae los datos al volver la señal.
+const reconectar = () => {
+  if (contexto.estado?.conexion?.sinRed && sinInterrumpir()) recargar().catch(() => {});
+};
+window.addEventListener('online', reconectar);
+setInterval(reconectar, 30_000);
+
 // Al abrir la aplicación y cada vez que vuelve a la pantalla.
-const actualizar = () => buscarActualizacion(() => contexto.usuario && !document.hidden
-  && !document.getElementById('dialogo').open && !document.activeElement?.matches('input, select'));
+const actualizar = () => buscarActualizacion(sinInterrumpir);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && contexto.usuario) actualizar();
+  if (document.hidden || !contexto.usuario) return;
+  reconectar();
+  actualizar();
 });
 
 /** `recien` es falso si la sesión ya estaba abierta de antes. */
 async function iniciar(usuario, recien = true) {
   contexto.usuario = usuario;
+  contexto.recargar = recargar;
   usarUsuario(usuario.id);
   const actividad = new Actividad(usuario.id, MINUTOS_SIN_USO);
   if (!recien && actividad.restante <= 0) return cerrarPorInactividad();
@@ -159,10 +180,23 @@ async function iniciar(usuario, recien = true) {
   actualizar();
 }
 
+/** Registrar sin haber entrado. `alVolver` muestra de nuevo el inicio de sesión. */
+async function anotar(alVolver) {
+  contexto.recargar = async () => {
+    contexto.estado = await pedir('GET', 'estado');
+    dibujarAnotar(vista, contexto.estado, () => {
+      contexto.estado = null;
+      alVolver();
+    });
+  };
+  await contexto.recargar();
+}
+
 try {
   if (SUPABASE_URL) {
+    navigator.serviceWorker?.register('sw.js').catch(() => {}); // sin él, solo hace falta internet para abrir
     const { iniciarNube } = await import('./nube.js');
-    await iniciarNube(vista, contexto, iniciar, (motivo) => { if (contexto.usuario) cerrarSesion(motivo); });
+    await iniciarNube(vista, contexto, iniciar, (motivo) => { if (contexto.usuario) cerrarSesion(motivo); }, anotar);
   } else {
     const { usuario, ...opciones } = await pedir('GET', 'sesion');
     if (usuario) await iniciar(usuario, false);
